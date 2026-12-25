@@ -1,0 +1,83 @@
+name: Drop-In Hebrew Release Build
+
+on:
+  push:
+    branches:
+      - build/dropin-he-release
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-dropin-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      ANDROID_HOME: "/usr/local/lib/android/sdk"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          submodules: 'recursive'
+          fetch-depth: 0
+
+      - name: Check translations
+        run: |
+          python3 scripts/i18n/check_translations.py
+          python3 scripts/i18n/check_arrays.py
+
+      - name: Setup Java
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+
+      - name: Accept SDK Licenses
+        run: yes | ${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
+
+      - name: Prepare temporary signing keystore in RUNNER_TEMP
+        run: |
+          keytool -genkeypair -noprompt \
+            -keystore "$RUNNER_TEMP/dropin-he.jks" \
+            -storepass "shizukuhebrew" \
+            -alias "shizukuhe" \
+            -keypass "shizukuhebrew" \
+            -keyalg RSA -keysize 2048 -validity 3650 \
+            -dname "CN=ShizukuPlus Hebrew Local Build, O=Personal, C=IL"
+          cat > "$RUNNER_TEMP/signing.properties" <<PROPS
+          KEYSTORE_PASSWORD=shizukuhebrew
+          KEYSTORE_ALIAS=shizukuhe
+          KEYSTORE_ALIAS_PASSWORD=shizukuhebrew
+          KEYSTORE_FILE=$RUNNER_TEMP/dropin-he.jks
+          PROPS
+          chmod 600 "$RUNNER_TEMP/dropin-he.jks" "$RUNNER_TEMP/signing.properties"
+          echo "SIGNING_PROPERTIES=$RUNNER_TEMP/signing.properties" >> "$GITHUB_ENV"
+
+      - name: Build Drop-In Release APK
+        run: |
+          chmod +x gradlew
+          export GRADLE_OPTS="-Xmx4g -XX:MaxMetaspaceSize=512m -XX:+HeapDumpOnOutOfMemoryError"
+          ./gradlew :manager:assembleDropinRelease --stacktrace \
+            -x uploadSentryProguardMappingsDropinRelease \
+            -x :manager:lint
+          APK=$(find manager/build/outputs/apk/dropin/release -name "*.apk" -type f | head -1)
+          test -n "$APK"
+          mkdir -p out-apk
+          cp "$APK" out-apk/shizuku-dropin-he-release.apk
+          ls -lh out-apk/shizuku-dropin-he-release.apk
+
+      - name: Upload Drop-In Release APK
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: shizuku-dropin-he-release
+          path: out-apk/shizuku-dropin-he-release.apk
+          retention-days: 7
+
+      - name: Clean temporary keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/dropin-he.jks" "$RUNNER_TEMP/signing.properties"
