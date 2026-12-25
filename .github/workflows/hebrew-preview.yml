@@ -1,0 +1,64 @@
+name: Hebrew Preview Build
+
+on:
+  push:
+    branches:
+      - preview/hebrew-apk
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      ANDROID_HOME: "/usr/local/lib/android/sdk"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          submodules: 'recursive'
+          fetch-depth: 0
+
+      - name: Check translations
+        run: |
+          python3 scripts/i18n/check_translations.py
+          python3 scripts/i18n/check_arrays.py
+
+      - name: Setup Java
+        uses: actions/setup-java@cf277c60eb25467037889841efdb2551f06f6c3 # v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+
+      - name: Accept SDK Licenses
+        run: yes | ${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
+
+      - name: Verify Code Formatting
+        run: chmod +x gradlew && ./gradlew spotlessCheck
+
+      - name: Run Lint
+        run: ./gradlew :manager:lintShizukuplusDebug
+
+      - name: Build Side-by-Side Hebrew Preview APK
+        run: |
+          export GRADLE_OPTS="-Xmx4g -XX:MaxMetaspaceSize=512m"
+          ./gradlew :manager:assembleShizukuplusDebug --stacktrace
+          APK=$(find manager/build/outputs/apk/shizukuplus/debug -name "*.apk" -type f | head -1)
+          test -n "$APK"
+          mkdir -p out-apk
+          cp "$APK" out-apk/shizukuplus-he-preview.apk
+          ls -lh out-apk/shizukuplus-he-preview.apk
+
+      - name: Upload Preview APK
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: shizukuplus-he-preview
+          path: out-apk/shizukuplus-he-preview.apk
+          retention-days: 7
