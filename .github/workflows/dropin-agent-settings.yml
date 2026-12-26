@@ -1,0 +1,120 @@
+name: Drop-In Agent Settings Build
+
+on:
+  push:
+    branches:
+      - build/dropin-agent-settings
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dropin-agent-settings-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-dropin-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      ANDROID_HOME: "/usr/local/lib/android/sdk"
+      EXPECTED_CERT_SHA256: "875e382fca310cb5c7b3ed9dad2371f40546dbeca74c0b801235ddd951ff707e"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          submodules: 'recursive'
+          fetch-depth: 0
+
+      - name: Check translations
+        run: |
+          python3 scripts/i18n/check_translations.py
+          python3 scripts/i18n/check_arrays.py
+
+      - name: Setup Java
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+
+      - name: Accept SDK Licenses
+        run: yes | ${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
+
+      - name: Prepare signing keystore in RUNNER_TEMP
+        env:
+          SHIZUKU_KEYSTORE_BASE64: ${{ secrets.SHIZUKU_KEYSTORE_BASE64 }}
+          SHIZUKU_KEYSTORE_PASSWORD: ${{ secrets.SHIZUKU_KEYSTORE_PASSWORD }}
+          SHIZUKU_KEYSTORE_ALIAS: ${{ secrets.SHIZUKU_KEYSTORE_ALIAS }}
+        run: |
+          set -euo pipefail
+          test -n "$SHIZUKU_KEYSTORE_BASE64"
+          test -n "$SHIZUKU_KEYSTORE_PASSWORD"
+          test -n "$SHIZUKU_KEYSTORE_ALIAS"
+          KEYSTORE_FILE="$RUNNER_TEMP/shizuku-keystore.p12"
+          umask 077
+          printf '%s' "$SHIZUKU_KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_FILE"
+          {
+            printf '%s\n' "KEYSTORE_FILE=$KEYSTORE_FILE"
+            printf '%s\n' "KEYSTORE_PASSWORD=$SHIZUKU_KEYSTORE_PASSWORD"
+            printf '%s\n' "KEYSTORE_ALIAS=$SHIZUKU_KEYSTORE_ALIAS"
+            printf '%s\n' "KEYSTORE_ALIAS_PASSWORD=$SHIZUKU_KEYSTORE_PASSWORD"
+          } > "$RUNNER_TEMP/signing.properties"
+          chmod 600 "$KEYSTORE_FILE" "$RUNNER_TEMP/signing.properties"
+          echo "SIGNING_PROPERTIES=$RUNNER_TEMP/signing.properties" >> "$GITHUB_ENV"
+
+      - name: Run SettingsReceiver unit tests
+        run: |
+          chmod +x gradlew
+          export GRADLE_OPTS="-Xmx4g -XX:MaxMetaspaceSize=512m -XX:+HeapDumpOnOutOfMemoryError"
+          ./gradlew :manager:testDropinDebugUnitTest \
+            --tests "af.shizuku.manager.receiver.AgentSettingsPolicyTest" \
+            --stacktrace
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: unit-test-reports
+          path: |
+            manager/build/reports/tests/
+            manager/build/test-results/
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Build signed Drop-In Release APK
+        run: |
+          export GRADLE_OPTS="-Xmx4g -XX:MaxMetaspaceSize=512m -XX:+HeapDumpOnOutOfMemoryError"
+          ./gradlew :manager:assembleDropinRelease --stacktrace \
+            -x uploadSentryProguardMappingsDropinRelease \
+            -x :manager:lint
+          APK=$(find manager/build/outputs/apk/dropin/release -name "*.apk" -type f | head -1)
+          test -n "$APK"
+          mkdir -p out-apk
+          cp "$APK" out-apk/shizuku-dropin-agent-settings.apk
+          ls -lh out-apk/shizuku-dropin-agent-settings.apk
+
+      - name: Verify APK signer certificate
+        run: |
+          set -euo pipefail
+          BT_DIR=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          CERT_LINE=$("$BT_DIR/apksigner" verify --print-certs out-apk/shizuku-dropin-agent-settings.apk | grep -m1 "SHA-256 digest")
+          ACTUAL=$(echo "$CERT_LINE" | awk '{print $NF}' | tr -d ':' | tr 'A-F' 'a-f')
+          echo "APK signer cert SHA-256: $ACTUAL"
+          echo "APK signer cert SHA-256: $ACTUAL" >> "$GITHUB_STEP_SUMMARY"
+          test "$ACTUAL" = "$EXPECTED_CERT_SHA256"
+
+      - name: Upload signed Drop-In APK
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: shizuku-dropin-agent-settings
+          path: out-apk/shizuku-dropin-agent-settings.apk
+          retention-days: 7
+
+      - name: Clean temporary keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/shizuku-keystore.p12" "$RUNNER_TEMP/signing.properties"

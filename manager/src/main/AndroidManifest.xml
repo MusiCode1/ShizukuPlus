@@ -566,6 +566,17 @@
             android:exported="false" />
 
         <receiver
+            android:name=".receiver.SettingsReceiver"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="af.shizuku.manager.action.settings.GET" />
+                <action android:name="af.shizuku.manager.action.settings.SET" />
+                <action android:name="af.shizuku.manager.action.settings.LIST" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
             android:name=".receiver.ManualStopReceiver"
             android:enabled="true"
             android:exported="true">

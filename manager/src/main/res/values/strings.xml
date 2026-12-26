@@ -2392,4 +2392,8 @@
     <string name="settings_layout_hidden_section">Hidden settings</string>
     <string name="settings_layout_hidden_badge">Hidden (tap to restore)</string>
     <string name="cd_settings_more">More options</string>
+    <string name="settings_agent_settings_api_title">Allow agents to manage settings</string>
+    <string name="settings_agent_settings_api_summary">Lets scripts and agents with the Shizuku+ auth token read and change settings over an explicit broadcast (GET, SET, LIST). Applies changes immediately.</string>
+    <string name="settings_agent_settings_privileged_title">Let agents enable privileged settings</string>
+    <string name="settings_agent_settings_privileged_summary">Also lets token-authenticated agents turn ON sensitive switches (TCP mode, su bridge, Dhizuku, and similar). Even without it, agents can still turn them OFF.</string>
 </resources>
