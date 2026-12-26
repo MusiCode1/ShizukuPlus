@@ -50,6 +50,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/home_automation_bottom_sheet_intents"
+                android:textAlignment="viewStart"
                 android:textAppearance="?attr/textAppearanceHeadlineSmall"
                 android:textColor="?attr/colorOnSurface" />
 
@@ -58,6 +59,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:text="@string/agent_sheet_subtitle"
+                android:textAlignment="viewStart"
                 android:textAppearance="?attr/textAppearanceBodyMedium"
                 android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -295,13 +297,23 @@
                     android:orientation="vertical"
                     android:padding="16dp">
 
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/agent_token"
+                        android:textAlignment="viewStart"
+                        android:textAppearance="?attr/textAppearanceTitleSmall"
+                        android:textColor="?attr/colorOnSurface" />
+
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/extrasLayout"
                         style="@style/StaticCopyTextInput"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="@string/agent_token"
+                        android:layout_marginTop="8dp"
+                        android:layoutDirection="ltr"
                         android:maxLines="1"
+                        app:hintEnabled="false"
                         app:prefixText="auth: "
                         app:prefixTextColor="?colorOnSurfaceVariant"
                         app:startIconCheckable="false"
