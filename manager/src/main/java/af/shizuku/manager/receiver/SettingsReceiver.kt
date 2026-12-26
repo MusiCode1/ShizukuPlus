@@ -147,7 +147,7 @@ class SettingsReceiver : AuthenticatedReceiver() {
     private fun handleList(all: Map<String, *>): Pair<Int, JSONObject> {
         val keys =
             ShizukuSettings.Keys::class.java.fields
-                .filter { Modifier.isPublic && Modifier.isStatic && it.type == String::class.java }
+                .filter { Modifier.isPublic(it.modifiers) && Modifier.isStatic(it.modifiers) && it.type == String::class.java }
                 .mapNotNull { runCatching { it.get(null) as? String }.getOrNull() }
                 .distinct()
                 .sorted()
