@@ -1916,7 +1916,7 @@ public class ShizukuSettings {
      *  changes (AppAutoHideRule can fire every couple of seconds). Mirrors the same
      *  fire-and-forget binder-call pattern syncAllPlusFeaturesToServer() uses. */
     public static void pushShadowHiddenPackagesToServer(@Nullable String currentForegroundPackage) {
-        if (!rikka.shizuku.Shizuku.pingBinder() || isProfileCopy()) return;
+        if (!rikka.shizuku.Shizuku.pingBinder()) return;
         String effective = computeEffectiveShadowHiddenPackages(currentForegroundPackage);
         new Thread(() -> {
             try {
@@ -2198,25 +2198,8 @@ public class ShizukuSettings {
         }));
     }
 
-    /**
-     * Whether this copy of the manager runs inside a profile (cloned apps, work profile) of another
-     * user. One server serves the whole device and accepts any copy of the manager, but each copy
-     * has its own settings: a clone nobody has opened would replace the owner's flags, per-app
-     * scopes and firewall switch with defaults. A separate full user is not a profile.
-     */
-    private static boolean isProfileCopy() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || sContext == null) return false;
-        try {
-            android.os.UserManager um = sContext.getSystemService(android.os.UserManager.class);
-            return um != null && um.isProfile();
-        } catch (Exception e) {
-            Timber.tag("ShizukuSettings").w(e, "Could not tell whether this is a profile");
-            return false;
-        }
-    }
-
     private static void syncAllPlusFeaturesNow() {
-        if (!rikka.shizuku.Shizuku.pingBinder() || isProfileCopy()) return;
+        if (!rikka.shizuku.Shizuku.pingBinder()) return;
         {
             try {
                 android.os.IBinder binder = (android.os.IBinder) rikka.shizuku.Shizuku.getBinder();

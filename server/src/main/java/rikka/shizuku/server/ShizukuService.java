@@ -1816,9 +1816,28 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         return false;
     }
 
+    /** Set once the manager in user 0 has pushed a setting to this server. */
+    private volatile boolean ownerManagerSynced;
+
+    /**
+     * Whether a settings push comes from another user's copy of the manager and must be ignored.
+     * This one server serves the whole device, but every copy has its own settings: a clone in a
+     * cloned-apps or work profile gets the binder too, and pushing its defaults turned off the
+     * owner's Plus features and cleared the per-app scopes. Copies in other users still count until
+     * user 0's manager shows up, as on headless-system-user devices it never runs.
+     */
+    private boolean isOtherUsersManagerCopy() {
+        if (UserHandleCompat.getUserId(Binder.getCallingUid()) == 0) {
+            ownerManagerSynced = true;
+            return false;
+        }
+        return ownerManagerSynced;
+    }
+
     @Override
     public void updatePlusFeatureEnabled(String key, boolean enabled) {
         enforceManagerPermission("updatePlusFeatureEnabled");
+        if (isOtherUsersManagerCopy()) return;
         LOGGER.i("Plus Feature Update: " + key + " -> " + enabled);
         if ("binder_firewall_persistent".equals(key)) {
             binderFirewallPersistentManaged = true;
@@ -1844,6 +1863,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
     @Override
     public void setPlusSetting(String key, String value) {
         enforceManagerPermission("setPlusSetting");
+        if (isOtherUsersManagerCopy()) return;
         LOGGER.i("Plus Setting Update: " + key + " -> " + (MANAGER_ONLY_PLUS_SETTINGS.contains(key) ? "(private)" : value));
         String previous;
         if (SHELL_ACCESS_SETTINGS.contains(key)) {

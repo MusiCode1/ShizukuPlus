@@ -48,6 +48,9 @@ jobs:
             --tests "af.shizuku.manager.receiver.AgentSettingsPolicyTest" \
             --tests "af.shizuku.manager.receiver.AgentPromptBuilderTest" \
             --tests "af.shizuku.manager.adb.*" \
+            :server:testDebugUnitTest \
+            --tests "rikka.shizuku.server.SecurityStatePersistenceTest" \
+            --tests "rikka.shizuku.server.AICorePlusImplTest" \
             --stacktrace
 
       - name: Upload test reports
@@ -58,6 +61,8 @@ jobs:
           path: |
             manager/build/reports/tests/
             manager/build/test-results/
+            server/build/reports/tests/
+            server/build/test-results/
           retention-days: 7
           if-no-files-found: ignore
 
