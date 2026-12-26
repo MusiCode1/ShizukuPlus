@@ -233,3 +233,8 @@
 -repackageclasses af.shizuku.r8
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile
+
+# SettingsReceiver.LIST enumerates the key constants via Class.getFields().
+-keep class af.shizuku.manager.ShizukuSettings$Keys {
+    public static final java.lang.String KEY_*;
+}

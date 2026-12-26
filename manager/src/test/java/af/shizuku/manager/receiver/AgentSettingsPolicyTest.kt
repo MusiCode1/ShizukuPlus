@@ -31,6 +31,20 @@ class AgentSettingsPolicyTest {
     }
 
     @Test
+    fun listingIncludesControlsButOmitsPrivateValuesAndDatabaseCache() {
+        val keys = AgentSettingsPolicy.listableKeys()
+        assertTrue("watchdog" in keys)
+        assertTrue("agent_settings_api_enabled" in keys)
+        assertFalse("remote_db_json" in keys)
+        assertEquals(keys.distinct().sorted(), keys)
+        for (key in listOf("automation_trusted_networks", "shadow_binder_hidden_packages", "virustotal_api_key", "automation_app_profiles_json")) {
+            assertFalse(key in keys)
+            assertTrue(AgentSettingsPolicy.isSecretKey(key))
+            assertTrue(AgentSettingsPolicy.isForbiddenSetKey(key))
+        }
+    }
+
+    @Test
     fun booleanParsingUsesExistingTypeAndExplicitType() {
         assertEquals(true, AgentSettingsPolicy.parseSingleValue("k", "true", null, false))
         assertEquals(false, AgentSettingsPolicy.parseSingleValue("k", "false", null, true))

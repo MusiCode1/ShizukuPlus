@@ -145,15 +145,8 @@ class SettingsReceiver : AuthenticatedReceiver() {
     }
 
     private fun handleList(all: Map<String, *>): Pair<Int, JSONObject> {
-        val keys =
-            ShizukuSettings.Keys::class.java.fields
-                .filter { Modifier.isPublic(it.modifiers) && Modifier.isStatic(it.modifiers) && it.type == String::class.java }
-                .mapNotNull { runCatching { it.get(null) as? String }.getOrNull() }
-                .distinct()
-                .sorted()
         val entries = JSONArray()
-        for (k in keys) {
-            if (AgentSettingsPolicy.isSecretKey(k)) continue
+        for (k in AgentSettingsPolicy.listableKeys()) {
             entries.put(
                 JSONObject()
                     .put("key", k)
@@ -198,20 +191,39 @@ internal object AgentSettingsPolicy {
         setOf(
             ShizukuSettings.Keys.KEY_AGENT_SETTINGS_API_ENABLED,
             ShizukuSettings.Keys.KEY_AGENT_SETTINGS_PRIVILEGED_ENABLED,
-            "auth_token",
-            "adbkey",
         )
 
-    fun isForbiddenSetKey(key: String): Boolean = key in NEVER_SETTABLE
+    private val PRIVATE_KEYS =
+        setOf(
+            "auth_token",
+            "adbkey",
+            ShizukuSettings.Keys.KEY_SHADOW_BINDER_HIDDEN_PACKAGES,
+            ShizukuSettings.Keys.KEY_AUTOMATION_TRUSTED_NETWORKS,
+            ShizukuSettings.Keys.KEY_AUTOMATION_AUTO_HIDE_PACKAGES,
+            ShizukuSettings.Keys.KEY_AUTOMATION_APP_PROFILES_JSON,
+            ShizukuSettings.Keys.KEY_PER_APP_DISABLED_SCOPES,
+            ShizukuSettings.Keys.KEY_SHELL_ALLOWED_PACKAGES,
+            ShizukuSettings.Keys.KEY_EXPORT_DIR_URI,
+        )
+
+    fun isForbiddenSetKey(key: String): Boolean = key in NEVER_SETTABLE || isSecretKey(key)
 
     fun isSecretKey(key: String): Boolean {
         val lower = key.lowercase()
-        return key == "auth_token" ||
-            key == "adbkey" ||
+        return lower in PRIVATE_KEYS ||
             "api_key" in lower ||
             "password" in lower ||
             "secret" in lower
     }
+
+    fun listableKeys(): List<String> =
+        ShizukuSettings.Keys::class.java.fields
+            .filter { Modifier.isStatic(it.modifiers) && it.type == String::class.java }
+            .map { it.get(null) as String }
+            // The database cache can exceed the broadcast size limit.
+            .filterNot { isSecretKey(it) || it == ShizukuSettings.Keys.KEY_REMOTE_DB_JSON }
+            .distinct()
+            .sorted()
 
     fun parseSingleValue(
         key: String,
