@@ -38,6 +38,6 @@
     <string name="agent_include_token">Include token in copied text</string>
     <string name="agent_include_token_info">Embeds your secret auth token directly in AUTH</string>
     <string name="agent_change_level">Change</string>
-    <string name="agent_manual_section">Manual intent details</string>
+    <string name="agent_manual_section">Intent details</string>
     <string name="agent_manual_summary">Action, component and extra fields</string>
 </resources>

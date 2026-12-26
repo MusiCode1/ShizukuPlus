@@ -38,6 +38,6 @@
     <string name="agent_include_token">כלול את הטוקן בטקסט המועתק</string>
     <string name="agent_include_token_info">מטמיע את טוקן החיבור הסודי ישירות במשתנה AUTH</string>
     <string name="agent_change_level">שינוי</string>
-    <string name="agent_manual_section">פרטי Intent ידניים</string>
+    <string name="agent_manual_section">פרטי Intent</string>
     <string name="agent_manual_summary">שדות פעולה, רכיב ופרמטרים</string>
 </resources>
