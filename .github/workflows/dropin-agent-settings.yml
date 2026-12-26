@@ -14,6 +14,53 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Runs next to the APK build instead of before it; check both before installing.
+  unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      ANDROID_HOME: "/usr/local/lib/android/sdk"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          submodules: 'recursive'
+          fetch-depth: 0
+
+      - name: Setup Java
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+
+      - name: Accept SDK Licenses
+        run: yes | ${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
+
+      - name: Run unit tests
+        run: |
+          chmod +x gradlew
+          export GRADLE_OPTS="-Xmx4g -XX:MaxMetaspaceSize=512m -XX:+HeapDumpOnOutOfMemoryError"
+          ./gradlew :manager:testDropinDebugUnitTest \
+            --tests "af.shizuku.manager.receiver.AgentSettingsPolicyTest" \
+            --tests "af.shizuku.manager.receiver.AgentPromptBuilderTest" \
+            --tests "af.shizuku.manager.adb.*" \
+            --stacktrace
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: unit-test-reports
+          path: |
+            manager/build/reports/tests/
+            manager/build/test-results/
+          retention-days: 7
+          if-no-files-found: ignore
+
   build-dropin-release:
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -67,28 +114,9 @@ jobs:
           chmod 600 "$KEYSTORE_FILE" "$RUNNER_TEMP/signing.properties"
           echo "SIGNING_PROPERTIES=$RUNNER_TEMP/signing.properties" >> "$GITHUB_ENV"
 
-      - name: Run SettingsReceiver unit tests
-        run: |
-          chmod +x gradlew
-          export GRADLE_OPTS="-Xmx4g -XX:MaxMetaspaceSize=512m -XX:+HeapDumpOnOutOfMemoryError"
-          ./gradlew :manager:testDropinDebugUnitTest \
-            --tests "af.shizuku.manager.receiver.AgentSettingsPolicyTest" \
-            --tests "af.shizuku.manager.receiver.AgentPromptBuilderTest" \
-            --stacktrace
-
-      - name: Upload test reports
-        if: failure()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: unit-test-reports
-          path: |
-            manager/build/reports/tests/
-            manager/build/test-results/
-          retention-days: 7
-          if-no-files-found: ignore
-
       - name: Build signed Drop-In Release APK
         run: |
+          chmod +x gradlew
           export GRADLE_OPTS="-Xmx4g -XX:MaxMetaspaceSize=512m -XX:+HeapDumpOnOutOfMemoryError"
           ./gradlew :manager:assembleDropinRelease --stacktrace \
             -x uploadSentryProguardMappingsDropinRelease \
