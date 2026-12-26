@@ -73,6 +73,7 @@ jobs:
           export GRADLE_OPTS="-Xmx4g -XX:MaxMetaspaceSize=512m -XX:+HeapDumpOnOutOfMemoryError"
           ./gradlew :manager:testDropinDebugUnitTest \
             --tests "af.shizuku.manager.receiver.AgentSettingsPolicyTest" \
+            --tests "af.shizuku.manager.receiver.AgentPromptBuilderTest" \
             --stacktrace
 
       - name: Upload test reports

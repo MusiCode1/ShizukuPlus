@@ -10,9 +10,14 @@ import af.shizuku.manager.ktx.findActivity
 import af.shizuku.manager.ktx.startWithSceneTransition
 import af.shizuku.manager.ktx.toHtml
 import af.shizuku.manager.receiver.AgentAccess
+import af.shizuku.manager.receiver.AgentPromptBuilder
 import af.shizuku.manager.receiver.SettingsReceiver
 import af.shizuku.manager.utils.EnvironmentUtils
 import af.shizuku.manager.utils.IconStyleHelper
+import af.shizuku.manager.utils.sensitivePlainText
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.res.ColorStateList
 import android.os.Build
 import android.view.LayoutInflater
 import android.view.ViewGroup
@@ -22,6 +27,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
 import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
@@ -109,77 +115,200 @@ class AutomationViewHolder(
                     input.setText(initText)
                     input.setKeyListener(null)
 
-                    layout.setEndIconOnClickListener { v ->
-                        val context = v.context
+                    layout.setEndIconOnClickListener { btn ->
+                        val btnContext = btn.context
                         if (
                             // Marked sensitive: the fields carry the automation token.
                             runCatching {
-                                context
-                                    .getSystemService(android.content.ClipboardManager::class.java)
-                                    .setPrimaryClip(
-                                        af.shizuku.manager.utils
-                                            .sensitivePlainText("Shizuku+", input.text ?: ""),
-                                    )
+                                btnContext
+                                    .getSystemService(ClipboardManager::class.java)
+                                    .setPrimaryClip(sensitivePlainText("Shizuku+", input.text ?: ""))
                             }.isSuccess &&
                             Build.VERSION.SDK_INT <= Build.VERSION_CODES.S_V2
                         ) {
                             Toast
                                 .makeText(
-                                    context,
-                                    context.getString(R.string.toast_copied_to_clipboard),
+                                    btnContext,
+                                    btnContext.getString(R.string.toast_copied_to_clipboard),
                                     Toast.LENGTH_SHORT,
                                 ).show()
                         }
                     }
                 }
 
+                val chipToAction =
+                    mapOf(
+                        R.id.chipStart to actions[0],
+                        R.id.chipStop to actions[1],
+                        R.id.chipList to actions[2],
+                        R.id.chipGet to actions[3],
+                        R.id.chipSet to actions[4],
+                    )
                 var selected = actions.first()
+
+                fun refreshCopyLabels() {
+                    val includeToken = includeTokenSwitch.isChecked
+                    copyPrompt.setText(
+                        if (includeToken) R.string.agent_prompt_copy_with_token else R.string.agent_prompt_copy,
+                    )
+                    copyGuide.setText(
+                        if (includeToken) R.string.agent_copy_with_token else R.string.agent_copy,
+                    )
+                }
+
                 fun refresh() {
                     val level = AgentAccess.current()
-                    chooseAction.text = context.getString(selected.title) + " · " + selected.action.substringAfterLast('.')
+                    val isExtended = level == AgentAccess.EXTENDED
+
                     actionEditText.setText(selected.action)
                     targetEditText.setText(selected.component)
                     paramsLayout.isVisible = selected.params.isNotEmpty()
                     paramsEditText.setText(selected.params)
-                    actionStatus.isVisible = !selected.allowed(level)
+                    actionStatusCard.isVisible = !selected.allowed(level)
                     actionStatus.setText(R.string.agent_blocked)
-                    chooseLevel.text = context.getString(R.string.agent_access_title) + " · " + context.getString(level.label)
-                    levelInfo.text = context.getString(level.description) + "\n" + context.getString(R.string.agent_shared)
+
+                    levelValue.setText(level.label)
+                    levelInfo.setText(level.description)
+
+                    val cardBg =
+                        MaterialColors.getColor(
+                            levelCard,
+                            if (isExtended) {
+                                com.google.android.material.R.attr.colorErrorContainer
+                            } else {
+                                com.google.android.material.R.attr.colorSurfaceContainerHigh
+                            },
+                        )
+                    val primaryText =
+                        MaterialColors.getColor(
+                            levelCard,
+                            if (isExtended) {
+                                com.google.android.material.R.attr.colorOnErrorContainer
+                            } else {
+                                com.google.android.material.R.attr.colorOnSurface
+                            },
+                        )
+                    val secondaryText =
+                        MaterialColors.getColor(
+                            levelCard,
+                            if (isExtended) {
+                                com.google.android.material.R.attr.colorOnErrorContainer
+                            } else {
+                                com.google.android.material.R.attr.colorOnSurfaceVariant
+                            },
+                        )
+                    val iconTint =
+                        MaterialColors.getColor(
+                            levelCard,
+                            if (isExtended) {
+                                com.google.android.material.R.attr.colorOnErrorContainer
+                            } else {
+                                androidx.appcompat.R.attr.colorPrimary
+                            },
+                        )
+
+                    val buttonBg =
+                        MaterialColors.getColor(
+                            chooseLevel,
+                            if (isExtended) {
+                                androidx.appcompat.R.attr.colorError
+                            } else {
+                                com.google.android.material.R.attr.colorSecondaryContainer
+                            },
+                        )
+                    val buttonFg =
+                        MaterialColors.getColor(
+                            chooseLevel,
+                            if (isExtended) {
+                                com.google.android.material.R.attr.colorOnError
+                            } else {
+                                com.google.android.material.R.attr.colorOnSecondaryContainer
+                            },
+                        )
+
+                    levelCard.setCardBackgroundColor(cardBg)
+                    levelIcon.setImageResource(
+                        if (isExtended) R.drawable.ic_warning_24 else R.drawable.ic_shield_24,
+                    )
+                    levelIcon.imageTintList = ColorStateList.valueOf(iconTint)
+                    levelTitle.setTextColor(secondaryText)
+                    levelValue.setTextColor(primaryText)
+                    levelInfo.setTextColor(primaryText)
+                    levelSharedNote.setTextColor(secondaryText)
+                    chooseLevel.backgroundTintList = ColorStateList.valueOf(buttonBg)
+                    chooseLevel.setTextColor(buttonFg)
+                    refreshCopyLabels()
                 }
                 refresh()
-                chooseAction.setOnClickListener {
-                    MaterialAlertDialogBuilder(context)
-                        .setTitle(R.string.agent_choose)
-                        .setItems(actions.map { context.getString(it.title) + " · " + it.action.substringAfterLast('.') }.toTypedArray()) { _, i ->
-                            selected = actions[i]
-                            refresh()
-                        }.show()
+
+                actionChipGroup.setOnCheckedStateChangeListener { _, checkedIds ->
+                    val action = checkedIds.firstOrNull()?.let(chipToAction::get) ?: return@setOnCheckedStateChangeListener
+                    selected = action
+                    refresh()
                 }
+
+                includeTokenRow.setOnClickListener {
+                    includeTokenSwitch.toggle()
+                }
+                includeTokenSwitch.setOnCheckedChangeListener { _, _ ->
+                    refreshCopyLabels()
+                }
+
+                manualToggle.setOnClickListener {
+                    val expand = !manualContent.isVisible
+                    manualContent.isVisible = expand
+                    manualChevron.rotation = if (expand) 180f else 0f
+                }
+
                 chooseLevel.setOnClickListener { AgentAccess.choose(context) { refresh() } }
+
                 fun copyInstructions(asPrompt: Boolean) {
                     val level = AgentAccess.current()
-                    val guide = buildString {
-                        if (asPrompt) {
-                            appendLine(context.getString(R.string.agent_prompt_intro))
-                            if (level != AgentAccess.SERVICE) appendLine(context.getString(R.string.agent_prompt_read))
-                            if (level.canWrite) appendLine(context.getString(R.string.agent_prompt_write))
-                            appendLine()
-                            appendLine(context.getString(R.string.agent_access_title))
+                    val includeToken = includeTokenSwitch.isChecked
+                    val liveToken = extrasEditText.text?.toString()?.trim()?.takeIf { it.isNotEmpty() }
+                    val tokenToEmbed = if (includeToken) liveToken else null
+                    val allowedSpecs =
+                        actions
+                            .filter { it.allowed(level) }
+                            .map { AgentPromptBuilder.ActionSpec(it.component, it.action, it.params) }
+                    val guide =
+                        AgentPromptBuilder.build(
+                            asPrompt = asPrompt,
+                            level = level,
+                            actions = allowedSpecs,
+                            strings =
+                                AgentPromptBuilder.CopyStrings(
+                                    promptIntroWithoutToken = context.getString(R.string.agent_prompt_intro),
+                                    promptIntroWithToken = context.getString(R.string.agent_prompt_intro_with_token),
+                                    promptRead = context.getString(R.string.agent_prompt_read),
+                                    promptWrite = context.getString(R.string.agent_prompt_write),
+                                    accessTitle = context.getString(R.string.agent_access_title),
+                                    levelLabel = context.getString(level.label),
+                                    levelDescription = context.getString(level.description),
+                                    guideWithoutToken = context.getString(R.string.agent_guide),
+                                    guideWithToken = context.getString(R.string.agent_guide_with_token),
+                                ),
+                            token = tokenToEmbed,
+                        )
+                    val clip =
+                        if (tokenToEmbed != null) {
+                            sensitivePlainText("Shizuku+", guide)
+                        } else {
+                            ClipData.newPlainText("Shizuku+", guide)
                         }
-                        appendLine(context.getString(level.label))
-                        appendLine(context.getString(level.description))
-                        appendLine(context.getString(R.string.agent_guide))
-                        actions.filter { it.allowed(level) }.forEach {
-                            appendLine("am broadcast -n ${it.component} -a ${it.action} --es auth \"\$AUTH\" ${it.params}".trimEnd())
+                    context.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
+                    val message =
+                        when {
+                            asPrompt && tokenToEmbed != null -> R.string.agent_prompt_copied_with_token
+                            asPrompt -> R.string.agent_prompt_copied
+                            tokenToEmbed != null -> R.string.agent_copied_with_token
+                            else -> R.string.agent_copied
                         }
-                    }
-                    context.getSystemService(android.content.ClipboardManager::class.java)
-                        .setPrimaryClip(android.content.ClipData.newPlainText("Shizuku+", guide))
-                    val message = if (asPrompt) R.string.agent_prompt_copied else R.string.agent_copied
                     Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
                 }
                 copyPrompt.setOnClickListener { copyInstructions(true) }
                 copyGuide.setOnClickListener { copyInstructions(false) }
+
                 extrasLayout.setStartIconOnClickListener {
                     MaterialAlertDialogBuilder(context)
                         .setTitle(R.string.home_automation_regenerate_token)
@@ -207,7 +336,7 @@ class AutomationViewHolder(
 
             BottomSheetDialog(context).apply {
                 setContentView(sheetBinding.root)
-                ViewCompat.setOnApplyWindowInsetsListener(sheetBinding.root) { v, insets ->
+                ViewCompat.setOnApplyWindowInsetsListener(sheetBinding.scrollView) { v, insets ->
                     val nav = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
                     v.updatePadding(bottom = (24 * context.resources.displayMetrics.density).toInt() + nav.bottom)
                     insets

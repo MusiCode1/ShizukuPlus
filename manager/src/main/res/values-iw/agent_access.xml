@@ -12,6 +12,7 @@
     <string name="agent_warning">כל מי שמחזיק בטוקן המשותף יוכל להפעיל הגדרות רגישות כמו מצב TCP, גשר su ו־Dhizuku.</string>
     <string name="agent_shared">ההרשאה חלה על כל מי שמחזיק בטוקן. בכל הרמות ניתן להפעיל ולעצור את השירות.</string>
     <string name="agent_copy">העתקת הוראות חיבור לסוכן ללא הטוקן</string>
+    <string name="agent_copy_with_token">העתקת הוראות חיבור כולל הטוקן</string>
     <string name="agent_params">פרמטרים לדוגמה (Extras מסוג מחרוזת)</string>
     <string name="agent_choose">בחירת פעולה</string>
     <string name="agent_list">רשימת הגדרות</string>
@@ -19,12 +20,24 @@
     <string name="agent_set">שינוי הגדרה</string>
     <string name="agent_blocked">הפעולה חסומה ברמת הגישה הנוכחית</string>
     <string name="agent_guide">יש לספק את הטוקן בנפרד במשתנה AUTH. הפקודות הן דוגמאות בלבד. יש להריץ רק את הפעולה המבוקשת. פעולות ההגדרות מחזירות JSON בשדה data. יש לבדוק את השדות ok, error, value, settings, changedKeys ו־heldBackKeys.</string>
+    <string name="agent_guide_with_token">הטוקן לחיבור מוגדר מטה במשתנה AUTH; אין להציג או לשמור אותו ביומן. הפקודות הן דוגמאות בלבד. יש להריץ רק את הפעולה המבוקשת. פעולות ההגדרות מחזירות JSON בשדה data. יש לבדוק את השדות ok, error, value, settings, changedKeys ו־heldBackKeys.</string>
     <string name="agent_copied">ההוראות הועתקו ללא הטוקן</string>
+    <string name="agent_copied_with_token">ההוראות הועתקו כולל הטוקן</string>
     <string name="agent_token">טוקן לחיבור (auth)</string>
     <string name="agent_renew">יצירת טוקן חדש</string>
     <string name="agent_prompt_copy">העתקת פרומפט לסוכן</string>
+    <string name="agent_prompt_copy_with_token">העתקת פרומפט כולל הטוקן</string>
     <string name="agent_prompt_copied">הפרומפט הועתק ללא הטוקן</string>
+    <string name="agent_prompt_copied_with_token">הפרומפט הועתק כולל הטוקן</string>
     <string name="agent_prompt_intro">עזור לי לנהל את Shizuku+ בטלפון שלי דרך Android shell. אם עדיין לא ציינתי משימה, שאל מה ברצוני לעשות ועצור. השתמש רק בפעולות שביקשתי ובמסגרת ההרשאה המפורטת להלן. אין להריץ את הדוגמאות ברצף. השתמש בטוקן שסופק בערוץ מאובטח, בלי להציג אותו בצ׳אט או ביומן. אם חסרה הרשאה, הסבר מה חסר ועצור.</string>
+    <string name="agent_prompt_intro_with_token">עזור לי לנהל את Shizuku+ בטלפון שלי דרך Android shell. אם עדיין לא ציינתי משימה, שאל מה ברצוני לעשות ועצור. השתמש רק בפעולות שביקשתי ובמסגרת ההרשאה המפורטת להלן. אין להריץ את הדוגמאות ברצף. הטוקן לחיבור מצורף מטה במשתנה AUTH; השתמש בו בלי להציג אותו בשיחה או ביומן. אם חסרה הרשאה, הסבר מה חסר ועצור.</string>
     <string name="agent_prompt_read">כדי לברר מה זמין, השתמש ב־LIST. קרא את ההגדרה המבוקשת באמצעות GET. אל תציג את רשימת הערכים המלאה.</string>
     <string name="agent_prompt_write">לפני SET בדוק את הערך הקיים ואת השדות writable ו־privileged. שנה רק מה שנדרש. אם המפתח מופיע ב־heldBackKeys, דווח שהשינוי נחסם. לאחר השינוי קרא שוב באמצעות GET ודווח על הערך לפני ואחרי.</string>
+    <string name="agent_sheet_subtitle">חיבור אפליקציות אוטומציה וסוכני AI</string>
+    <string name="agent_connect_section">חיבור לסוכן</string>
+    <string name="agent_include_token">כלול את הטוקן בטקסט המועתק</string>
+    <string name="agent_include_token_info">מטמיע את טוקן החיבור הסודי ישירות במשתנה AUTH</string>
+    <string name="agent_change_level">שינוי</string>
+    <string name="agent_manual_section">פרטי Intent ידניים</string>
+    <string name="agent_manual_summary">שדות פעולה, רכיב ופרמטרים</string>
 </resources>
