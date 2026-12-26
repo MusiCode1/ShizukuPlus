@@ -22,4 +22,9 @@
     <string name="agent_copied">Instructions copied without token</string>
     <string name="agent_token">Connection token (auth)</string>
     <string name="agent_renew">Generate a new token</string>
+    <string name="agent_prompt_copy">Copy prompt for agent</string>
+    <string name="agent_prompt_copied">Prompt copied without token</string>
+    <string name="agent_prompt_intro">Help me manage Shizuku+ on my phone via Android shell. If I have not specified a task, ask what I want to do and stop. Perform only requested actions within the access level below. Do not run these examples in sequence. Use the token supplied through a secure channel without printing or logging it. If access is insufficient, explain what is missing and stop.</string>
+    <string name="agent_prompt_read">Use LIST to discover available settings and GET to read the requested setting. Do not print the entire list of values.</string>
+    <string name="agent_prompt_write">Before SET, check the current value, writable and privileged. Change only what is needed. If heldBackKeys contains the key, report the blocked change. Verify with GET and report the before and after values.</string>
 </resources>

@@ -22,4 +22,9 @@
     <string name="agent_copied">ההוראות הועתקו ללא הטוקן</string>
     <string name="agent_token">טוקן לחיבור (auth)</string>
     <string name="agent_renew">יצירת טוקן חדש</string>
+    <string name="agent_prompt_copy">העתקת פרומפט לסוכן</string>
+    <string name="agent_prompt_copied">הפרומפט הועתק ללא הטוקן</string>
+    <string name="agent_prompt_intro">עזור לי לנהל את Shizuku+ בטלפון שלי דרך Android shell. אם עדיין לא ציינתי משימה, שאל מה ברצוני לעשות ועצור. השתמש רק בפעולות שביקשתי ובמסגרת ההרשאה המפורטת להלן. אין להריץ את הדוגמאות ברצף. השתמש בטוקן שסופק בערוץ מאובטח, בלי להציג אותו בצ׳אט או ביומן. אם חסרה הרשאה, הסבר מה חסר ועצור.</string>
+    <string name="agent_prompt_read">כדי לברר מה זמין, השתמש ב־LIST. קרא את ההגדרה המבוקשת באמצעות GET. אל תציג את רשימת הערכים המלאה.</string>
+    <string name="agent_prompt_write">לפני SET בדוק את הערך הקיים ואת השדות writable ו־privileged. שנה רק מה שנדרש. אם המפתח מופיע ב־heldBackKeys, דווח שהשינוי נחסם. לאחר השינוי קרא שוב באמצעות GET ודווח על הערך לפני ואחרי.</string>
 </resources>

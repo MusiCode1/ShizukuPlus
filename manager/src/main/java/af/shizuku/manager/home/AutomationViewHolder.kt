@@ -156,9 +156,16 @@ class AutomationViewHolder(
                         }.show()
                 }
                 chooseLevel.setOnClickListener { AgentAccess.choose(context) { refresh() } }
-                copyGuide.setOnClickListener {
+                fun copyInstructions(asPrompt: Boolean) {
                     val level = AgentAccess.current()
                     val guide = buildString {
+                        if (asPrompt) {
+                            appendLine(context.getString(R.string.agent_prompt_intro))
+                            if (level != AgentAccess.SERVICE) appendLine(context.getString(R.string.agent_prompt_read))
+                            if (level.canWrite) appendLine(context.getString(R.string.agent_prompt_write))
+                            appendLine()
+                            appendLine(context.getString(R.string.agent_access_title))
+                        }
                         appendLine(context.getString(level.label))
                         appendLine(context.getString(level.description))
                         appendLine(context.getString(R.string.agent_guide))
@@ -168,8 +175,11 @@ class AutomationViewHolder(
                     }
                     context.getSystemService(android.content.ClipboardManager::class.java)
                         .setPrimaryClip(android.content.ClipData.newPlainText("Shizuku+", guide))
-                    Toast.makeText(context, R.string.agent_copied, Toast.LENGTH_SHORT).show()
+                    val message = if (asPrompt) R.string.agent_prompt_copied else R.string.agent_copied
+                    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
                 }
+                copyPrompt.setOnClickListener { copyInstructions(true) }
+                copyGuide.setOnClickListener { copyInstructions(false) }
                 extrasLayout.setStartIconOnClickListener {
                     MaterialAlertDialogBuilder(context)
                         .setTitle(R.string.home_automation_regenerate_token)
