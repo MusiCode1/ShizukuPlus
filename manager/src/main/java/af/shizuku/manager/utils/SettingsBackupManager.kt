@@ -21,6 +21,10 @@ object SettingsBackupManager {
             // world-readable reinstall copy, it hands out an authorized ADB shell. After a restore
             // the app makes a new key and asks for authorization once.
             "adbkey",
+            // Only local user interaction can grant settings access.
+            ShizukuSettings.Keys.KEY_AGENT_SETTINGS_API_ENABLED,
+            ShizukuSettings.Keys.KEY_AGENT_SETTINGS_READ_ONLY,
+            ShizukuSettings.Keys.KEY_AGENT_SETTINGS_PRIVILEGED_ENABLED,
             // Whether to ask about the in-development Plus APIs belongs to this install's update.
             "in_dev_features_review",
             // Remote DB cache

@@ -21,31 +21,20 @@
             android:textAppearance="?textAppearanceTitleLarge"
             android:text="@string/home_automation_bottom_sheet_intents" />
 
-        <com.google.android.material.button.MaterialButtonToggleGroup
-            style="@style/Widget.Material3Expressive.MaterialButtonToggleGroup"
-            android:id="@+id/buttonGroup"
-            android:layout_width="wrap_content"
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/chooseAction"
+            style="?attr/materialButtonTonalStyle"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal"
-            app:singleSelection="true"
-            app:selectionRequired="true"
-            app:checkedButton="@id/buttonStart">
+            android:minHeight="48dp"
+            android:text="@string/agent_choose" />
 
-            <com.google.android.material.button.MaterialButton
-                style="?attr/materialButtonTonalStyle"
-                android:id="@+id/buttonStart"
-                android:layout_width="wrap_content"
-                android:layout_height="48dp"
-                android:text="@string/start" />
-
-            <com.google.android.material.button.MaterialButton
-                style="?attr/materialButtonTonalStyle"
-                android:id="@+id/buttonStop"
-                android:layout_width="wrap_content"
-                android:layout_height="48dp"
-                android:text="@string/stop" />
-
-        </com.google.android.material.button.MaterialButtonToggleGroup>
+        <TextView
+            android:id="@+id/actionStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="?textAppearanceBodyMedium"
+            android:textColor="?colorOnSurface" />
 
         <com.google.android.material.textfield.TextInputLayout
             style="@style/StaticCopyTextInput"
@@ -58,6 +47,7 @@
                 android:id="@+id/actionEditText"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:textDirection="ltr"
                 android:inputType="none"
                 android:textColor="?colorOnSurface" />
 
@@ -74,6 +64,7 @@
                 android:id="@+id/packageEditText"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:textDirection="ltr"
                 android:inputType="none"
                 android:textColor="?colorOnSurface" />
 
@@ -90,6 +81,7 @@
                 android:id="@+id/targetEditText"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:textDirection="ltr"
                 android:inputType="none"
                 android:textColor="?colorOnSurface" />
 
@@ -97,12 +89,53 @@
 
         <com.google.android.material.textfield.TextInputLayout
             style="@style/StaticCopyTextInput"
+            android:id="@+id/paramsLayout"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/agent_params">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/paramsEditText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textDirection="ltr"
+                android:inputType="none"
+                android:textColor="?colorOnSurface" />
+
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/chooseLevel"
+            style="?attr/materialButtonTonalStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:text="@string/agent_access_title" />
+
+        <TextView
+            android:id="@+id/levelInfo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="?textAppearanceBodyMedium"
+            android:textColor="?colorOnSurface" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/copyGuide"
+            style="?attr/materialButtonTonalStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:text="@string/agent_copy" />
+
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/StaticCopyTextInput"
             android:id="@+id/extrasLayout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="@string/home_automation_bottom_sheet_label_extras"
+            android:hint="@string/agent_token"
             android:maxLines="1"
-            app:startIconCheckable="true"
+            app:startIconContentDescription="@string/agent_renew"
+            app:startIconCheckable="false"
             app:startIconDrawable="@drawable/ic_autorenew"
             app:prefixTextColor="?colorOnSurfaceVariant"
             app:prefixText="auth: ">
@@ -111,6 +144,7 @@
                 android:id="@+id/extrasEditText"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:textDirection="ltr"
                 android:inputType="none"
                 android:textColor="?colorOnSurface"
                 android:singleLine="true"

@@ -12,7 +12,7 @@ import java.lang.reflect.Modifier
 /**
  * Token-authenticated read/write of Shizuku+ settings for local automation and agents (`am broadcast`
  * from shell over ADB/SSH). Extends [AuthenticatedReceiver], so the existing `auth` token is checked
- * first; additionally gated by two switches in Settings -> Startup & Behavior that never persist via
+ * first; additionally gated by the local access level, which cannot be changed via
  * this receiver itself.
  */
 class SettingsReceiver : AuthenticatedReceiver() {
@@ -20,8 +20,13 @@ class SettingsReceiver : AuthenticatedReceiver() {
         context: Context,
         intent: Intent,
     ) {
-        if (!ShizukuSettings.isAgentSettingsApiEnabled()) {
+        val access = AgentAccess.current()
+        if (access == AgentAccess.SERVICE) {
             reply(RESULT_REFUSED, JSONObject().put("ok", false).put("error", "agent_settings_api_disabled"))
+            return
+        }
+        if (intent.action == ACTION_SET && !access.canWrite) {
+            reply(RESULT_REFUSED, JSONObject().put("ok", false).put("error", "read_only"))
             return
         }
         val prefs = ShizukuSettings.getPreferences()
@@ -35,7 +40,7 @@ class SettingsReceiver : AuthenticatedReceiver() {
                 when (intent.action) {
                     ACTION_GET -> handleGet(intent, prefs.all)
                     ACTION_SET -> handleSet(context, intent, prefs.all)
-                    ACTION_LIST -> handleList(prefs.all)
+                    ACTION_LIST -> handleList(prefs.all, access)
                     else -> RESULT_BAD_REQUEST to JSONObject().put("ok", false).put("error", "unknown_action")
                 }
             reply(code, out)
@@ -144,21 +149,21 @@ class SettingsReceiver : AuthenticatedReceiver() {
         return (if (ok) RESULT_OK else RESULT_ERROR) to result
     }
 
-    private fun handleList(all: Map<String, *>): Pair<Int, JSONObject> {
+    private fun handleList(all: Map<String, *>, access: AgentAccess): Pair<Int, JSONObject> {
         val entries = JSONArray()
         for (k in AgentSettingsPolicy.listableKeys()) {
             entries.put(
                 JSONObject()
                     .put("key", k)
                     .put("privileged", SettingsBackupManager.PRIVILEGED_KEYS.containsKey(k))
-                    .put("writable", !AgentSettingsPolicy.isForbiddenSetKey(k))
+                    .put("writable", access.canWrite && !AgentSettingsPolicy.isForbiddenSetKey(k))
                     .put("value", if (all.containsKey(k)) JSONObject.wrap(all[k]) else JSONObject.NULL),
             )
         }
         return RESULT_OK to
             JSONObject()
                 .put("ok", true)
-                .put("privilegedWritesAllowed", ShizukuSettings.isAgentSettingsPrivilegedEnabled())
+                .put("privilegedWritesAllowed", access == AgentAccess.EXTENDED)
                 .put("settings", entries)
     }
 
@@ -189,6 +194,7 @@ class SettingsReceiver : AuthenticatedReceiver() {
 internal object AgentSettingsPolicy {
     private val NEVER_SETTABLE =
         setOf(
+            ShizukuSettings.Keys.KEY_AGENT_SETTINGS_READ_ONLY,
             ShizukuSettings.Keys.KEY_AGENT_SETTINGS_API_ENABLED,
             ShizukuSettings.Keys.KEY_AGENT_SETTINGS_PRIVILEGED_ENABLED,
         )

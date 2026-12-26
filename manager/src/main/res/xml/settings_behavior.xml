@@ -55,20 +55,11 @@
             android:icon="@drawable/ic_bolt_24"
             android:defaultValue="false" />
 
-        <af.shizuku.manager.settings.GrayableIconSwitchPreference
-            android:key="agent_settings_api_enabled"
-            android:title="@string/settings_agent_settings_api_title"
-            android:summary="@string/settings_agent_settings_api_summary"
-            android:icon="@drawable/ic_code_24"
-            android:defaultValue="false" />
-
-        <af.shizuku.manager.settings.GrayableIconSwitchPreference
-            android:key="agent_settings_privileged_enabled"
-            android:title="@string/settings_agent_settings_privileged_title"
-            android:summary="@string/settings_agent_settings_privileged_summary"
-            android:icon="@drawable/ic_shield_24"
-            android:dependency="agent_settings_api_enabled"
-            android:defaultValue="false" />
+        <androidx.preference.Preference
+            android:key="agent_access_picker"
+            android:persistent="false"
+            android:title="@string/agent_access_title"
+            android:icon="@drawable/ic_code_24" />
 
         <af.shizuku.manager.settings.GrayableIconSwitchPreference
             android:key="device_hardening_enabled"

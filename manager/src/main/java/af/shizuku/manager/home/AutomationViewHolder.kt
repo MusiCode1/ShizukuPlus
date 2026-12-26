@@ -9,6 +9,8 @@ import af.shizuku.manager.databinding.HomeItemContainerBinding
 import af.shizuku.manager.ktx.findActivity
 import af.shizuku.manager.ktx.startWithSceneTransition
 import af.shizuku.manager.ktx.toHtml
+import af.shizuku.manager.receiver.AgentAccess
+import af.shizuku.manager.receiver.SettingsReceiver
 import af.shizuku.manager.utils.EnvironmentUtils
 import af.shizuku.manager.utils.IconStyleHelper
 import android.os.Build
@@ -93,12 +95,13 @@ class AutomationViewHolder(
             val extrasValue = encryptedToken ?: authToken
 
             sheetBinding.apply {
-                val action = getIntentAction(buttonGroup.checkedButtonId)
+                val actions = intentActions()
                 val fields =
                     listOf(
-                        Field(actionLayout, actionEditText, action),
+                        Field(actionLayout, actionEditText, ""),
                         Field(packageLayout, packageEditText, context.packageName),
-                        Field(targetLayout, targetEditText, "Broadcast Receiver"),
+                        Field(targetLayout, targetEditText, ""),
+                        Field(paramsLayout, paramsEditText, ""),
                         Field(extrasLayout, extrasEditText, extrasValue),
                     )
 
@@ -130,11 +133,42 @@ class AutomationViewHolder(
                     }
                 }
 
-                buttonGroup.addOnButtonCheckedListener { _, buttonId, isChecked ->
-                    if (isChecked) {
-                        val action = getIntentAction(buttonId)
-                        actionEditText.setText(action)
+                var selected = actions.first()
+                fun refresh() {
+                    val level = AgentAccess.current()
+                    chooseAction.text = context.getString(selected.title) + " · " + selected.action.substringAfterLast('.')
+                    actionEditText.setText(selected.action)
+                    targetEditText.setText(selected.component)
+                    paramsLayout.isVisible = selected.params.isNotEmpty()
+                    paramsEditText.setText(selected.params)
+                    actionStatus.isVisible = !selected.allowed(level)
+                    actionStatus.setText(R.string.agent_blocked)
+                    chooseLevel.text = context.getString(R.string.agent_access_title) + " · " + context.getString(level.label)
+                    levelInfo.text = context.getString(level.description) + "\n" + context.getString(R.string.agent_shared)
+                }
+                refresh()
+                chooseAction.setOnClickListener {
+                    MaterialAlertDialogBuilder(context)
+                        .setTitle(R.string.agent_choose)
+                        .setItems(actions.map { context.getString(it.title) + " · " + it.action.substringAfterLast('.') }.toTypedArray()) { _, i ->
+                            selected = actions[i]
+                            refresh()
+                        }.show()
+                }
+                chooseLevel.setOnClickListener { AgentAccess.choose(context) { refresh() } }
+                copyGuide.setOnClickListener {
+                    val level = AgentAccess.current()
+                    val guide = buildString {
+                        appendLine(context.getString(level.label))
+                        appendLine(context.getString(level.description))
+                        appendLine(context.getString(R.string.agent_guide))
+                        actions.filter { it.allowed(level) }.forEach {
+                            appendLine("am broadcast -n ${it.component} -a ${it.action} --es auth \"\$AUTH\" ${it.params}".trimEnd())
+                        }
                     }
+                    context.getSystemService(android.content.ClipboardManager::class.java)
+                        .setPrimaryClip(android.content.ClipData.newPlainText("Shizuku+", guide))
+                    Toast.makeText(context, R.string.agent_copied, Toast.LENGTH_SHORT).show()
                 }
                 extrasLayout.setStartIconOnClickListener {
                     MaterialAlertDialogBuilder(context)
@@ -192,10 +226,28 @@ class AutomationViewHolder(
         IconStyleHelper.applyToCardIcon(binding.icon, originalIcon, "home_automation")
     }
 
-    private fun getIntentAction(buttonId: Int): String =
-        when (buttonId) {
-            R.id.buttonStart -> "${BuildConfig.APPLICATION_ID}.START"
-            R.id.buttonStop -> "${BuildConfig.APPLICATION_ID}.STOP"
-            else -> ""
-        }
+    private data class IntentAction(
+        val title: Int,
+        val action: String,
+        val receiver: String,
+        val params: String = "",
+    ) {
+        val component get() = "${BuildConfig.APPLICATION_ID}/af.shizuku.manager.receiver.$receiver"
+
+        fun allowed(level: AgentAccess): Boolean =
+            when (action) {
+                SettingsReceiver.ACTION_SET -> level.canWrite
+                SettingsReceiver.ACTION_GET, SettingsReceiver.ACTION_LIST -> level != AgentAccess.SERVICE
+                else -> true
+            }
+    }
+
+    private fun intentActions() =
+        listOf(
+            IntentAction(R.string.start, "${BuildConfig.APPLICATION_ID}.START", "ManualStartReceiver"),
+            IntentAction(R.string.stop, "${BuildConfig.APPLICATION_ID}.STOP", "ManualStopReceiver"),
+            IntentAction(R.string.agent_list, SettingsReceiver.ACTION_LIST, "SettingsReceiver"),
+            IntentAction(R.string.agent_get, SettingsReceiver.ACTION_GET, "SettingsReceiver", "--es key watchdog"),
+            IntentAction(R.string.agent_set, SettingsReceiver.ACTION_SET, "SettingsReceiver", "--es key watchdog --es value true --es type boolean"),
+        )
 }

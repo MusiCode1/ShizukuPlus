@@ -1,0 +1,25 @@
+<resources>
+    <string name="agent_access_title">Agent settings access</string>
+    <string name="agent_service">Start and stop only</string>
+    <string name="agent_service_info">No access to settings.</string>
+    <string name="agent_read">Read only</string>
+    <string name="agent_read_info">List and read settings without changing them.</string>
+    <string name="agent_normal">Standard management</string>
+    <string name="agent_normal_info">Change regular settings and turn off sensitive switches.</string>
+    <string name="agent_extended">Extended management</string>
+    <string name="agent_extended_info">Also allow enabling sensitive settings.</string>
+    <string name="agent_confirm">Allow extended management?</string>
+    <string name="agent_warning">Anyone with the shared token can enable sensitive settings such as TCP mode, the su bridge and Dhizuku.</string>
+    <string name="agent_shared">Applies to everyone with the token. Starting and stopping the service is available at every level.</string>
+    <string name="agent_copy">Copy agent instructions without token</string>
+    <string name="agent_params">Example parameters (String extras)</string>
+    <string name="agent_choose">Choose an action</string>
+    <string name="agent_list">List settings</string>
+    <string name="agent_get">Read a setting</string>
+    <string name="agent_set">Change a setting</string>
+    <string name="agent_blocked">Unavailable at the current access level</string>
+    <string name="agent_guide">Supply the token separately as AUTH. Examples only. Run only the requested action. Settings return JSON in result data. Check ok, error, value, settings, changedKeys and heldBackKeys.</string>
+    <string name="agent_copied">Instructions copied without token</string>
+    <string name="agent_token">Connection token (auth)</string>
+    <string name="agent_renew">Generate a new token</string>
+</resources>

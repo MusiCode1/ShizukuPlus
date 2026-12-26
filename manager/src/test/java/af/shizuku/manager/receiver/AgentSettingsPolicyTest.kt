@@ -10,7 +10,23 @@ import org.junit.jupiter.api.Test
 
 class AgentSettingsPolicyTest {
     @Test
+    fun existingPermissionsAndReadOnlyAreResolvedConservatively() {
+        assertEquals(AgentAccess.SERVICE, AgentAccess.resolve(false, false, true))
+        assertEquals(AgentAccess.NORMAL, AgentAccess.resolve(true, false, false))
+        assertEquals(AgentAccess.EXTENDED, AgentAccess.resolve(true, false, true))
+        for (privileged in listOf(false, true)) {
+            val level = AgentAccess.resolve(true, true, privileged)
+            assertEquals(AgentAccess.READ, level)
+            assertFalse(level.canWrite)
+        }
+        assertFalse(AgentAccess.SERVICE.canWrite)
+        assertTrue(AgentAccess.NORMAL.canWrite)
+        assertTrue(AgentAccess.EXTENDED.canWrite)
+    }
+
+    @Test
     fun neverSettableKeysAreForbidden() {
+        assertTrue(AgentSettingsPolicy.isForbiddenSetKey(ShizukuSettings.Keys.KEY_AGENT_SETTINGS_READ_ONLY))
         assertTrue(AgentSettingsPolicy.isForbiddenSetKey(ShizukuSettings.Keys.KEY_AGENT_SETTINGS_API_ENABLED))
         assertTrue(AgentSettingsPolicy.isForbiddenSetKey(ShizukuSettings.Keys.KEY_AGENT_SETTINGS_PRIVILEGED_ENABLED))
         assertTrue(AgentSettingsPolicy.isForbiddenSetKey("auth_token"))
