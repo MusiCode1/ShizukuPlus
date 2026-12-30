@@ -97,18 +97,25 @@ class AgentSettingsContractTest {
     }
 
     private fun attachOrderedPendingResult(receiver: BroadcastReceiver) {
-        val ctor = BroadcastReceiver.PendingResult::class.java.declaredConstructors.maxBy { it.parameterCount }
+        val ctor =
+            BroadcastReceiver.PendingResult::class.java.declaredConstructors
+                .first { it.parameterCount >= 6 && it.parameterTypes[4] == Boolean::class.javaPrimitiveType }
         ctor.isAccessible = true
-        val args =
+        val args: Array<Any?> =
             ctor.parameterTypes
                 .mapIndexed { idx, type ->
-                    when (type) {
-                        Int::class.javaPrimitiveType -> if (idx == 0) -1 else 0
-                        Boolean::class.javaPrimitiveType -> idx == 4 // ordered = true, sticky = false
-                        else -> null
-                    }
+                    val value: Any? =
+                        when (type) {
+                            Int::class.javaPrimitiveType -> if (idx == 0) -1 else 0
+                            Boolean::class.javaPrimitiveType -> idx == 4 // ordered = true, sticky = false
+                            else -> null
+                        }
+                    value
                 }.toTypedArray()
-        receiver.setPendingResult(ctor.newInstance(*args) as BroadcastReceiver.PendingResult)
+        val pendingResult = ctor.newInstance(*args) as BroadcastReceiver.PendingResult
+        BroadcastReceiver::class.java
+            .getMethod("setPendingResult", BroadcastReceiver.PendingResult::class.java)
+            .invoke(receiver, pendingResult)
     }
 
     private fun send(
