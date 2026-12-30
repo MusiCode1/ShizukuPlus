@@ -210,6 +210,7 @@ internal object AgentSettingsPolicy {
             ShizukuSettings.Keys.KEY_PER_APP_DISABLED_SCOPES,
             ShizukuSettings.Keys.KEY_SHELL_ALLOWED_PACKAGES,
             ShizukuSettings.Keys.KEY_EXPORT_DIR_URI,
+            ShizukuSettings.Keys.KEY_SENTRY_CUSTOM_DSN,
         )
 
     fun isForbiddenSetKey(key: String): Boolean = key in NEVER_SETTABLE || isSecretKey(key)

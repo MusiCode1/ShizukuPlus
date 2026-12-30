@@ -132,8 +132,9 @@ class FakeAdbClientHandler(
                     }
                 }
                 AdbProtocol.A_WRTE -> {
-                    val localId = msg.arg0
-                    val remoteId = msg.arg1
+                    // The sender's id comes first: arg0 is the client's, arg1 is ours.
+                    val localId = msg.arg1
+                    val remoteId = msg.arg0
                     val writeData = msg.data
                     val process = activeProcesses[localId]
                     if (process != null && writeData != null) {
@@ -146,7 +147,7 @@ class FakeAdbClientHandler(
                     }
                 }
                 AdbProtocol.A_CLSE -> {
-                    val localId = msg.arg0
+                    val localId = msg.arg1
                     stdinDecoders.remove(localId)
                     val process = activeProcesses.remove(localId)
                     process?.destroy()
@@ -184,6 +185,13 @@ class FakeAdbClientHandler(
         request: ShellRequest,
     ) {
         val localId = localIdCounter.getAndIncrement()
+        // A client can open a shell while Shizuku itself isn't running yet; newProcess() would
+        // throw "binder haven't been received" (SHIZUKUPLUS-CQ). Refuse the channel quietly.
+        if (!Shizuku.pingBinder()) {
+            Timber.tag(TAG).w("Shell open refused: Shizuku is not running")
+            writeMessage(AdbMessage(AdbProtocol.A_CLSE, 0, remoteId, ByteArray(0)))
+            return
+        }
         try {
             // Acknowledge the OPEN
             writeMessage(AdbMessage(AdbProtocol.A_OKAY, localId, remoteId, ByteArray(0)))

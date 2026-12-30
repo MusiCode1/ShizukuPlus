@@ -9,6 +9,7 @@ import af.shizuku.manager.utils.AppToast
 import af.shizuku.manager.utils.EnvironmentUtils
 import af.shizuku.manager.utils.SettingsPage
 import af.shizuku.manager.utils.ShizukuStateMachine
+import af.shizuku.telemetry.Telemetry
 import android.Manifest.permission.WRITE_SECURE_SETTINGS
 import android.app.Activity
 import android.content.Context
@@ -18,7 +19,6 @@ import android.os.Build
 import android.provider.Settings
 import android.view.ContextThemeWrapper
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import io.sentry.Sentry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
@@ -27,6 +27,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 import java.io.EOFException
 import java.net.ConnectException
@@ -88,8 +89,6 @@ object AdbStarter {
             log?.invoke(context.getString(R.string.wadb_notification_awaiting_auth) + "\n")
             throw AdbAuthPendingException("another start is waiting for the adbd authorisation dialog to be answered")
         }
-
-        var stoodDown = false
 
         suspend fun AdbClient.runCommand(cmd: String) {
             command(cmd) { log?.invoke(String(it)) }
@@ -158,6 +157,11 @@ object AdbStarter {
 
                 connectAdaptive(activeHost, activePort, key, onPending) { client, connectedHost ->
                     Timber.tag(TAG).i("Connected to ADB at %s:%d; deploying starter command", connectedHost, activePort)
+                    val isTcpTransport = activePort == tcpPort || activePort == 5555
+                    ShizukuSettings.recordStartTransport(
+                        if (isTcpTransport) "adb_tcp" else "wireless_adb",
+                        activePort,
+                    )
                     log?.invoke("Successfully connected on port $activePort...\n")
                     client.runCommand("shell:${Starter.internalCommand}")
                     runCatching {
@@ -182,7 +186,6 @@ object AdbStarter {
                 }
             }
         } catch (e: Exception) {
-            if (e is AdbAuthPendingException) stoodDown = true
             Timber.tag(TAG).e(e, "startAdb failed on port %d: %s", port, e.message)
             if (e !is CancellationException) {
                 runCatching {
@@ -208,15 +211,35 @@ object AdbStarter {
                 }
             }
             if (e !is CancellationException && !e.isExpectedAdbError()) {
-                Sentry.captureException(e)
+                Telemetry.captureException(e)
             }
             throw e
         } finally {
             AdbAuthWait.starts.end()
-            if (!stoodDown && ShizukuSettings.getAutoDisableUsbDebugging() && context.checkSelfPermission(WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED) {
-                af.shizuku.manager.utils.SettingsHelper
-                    .putGlobalSafely(context, "adb_wifi_enabled", 0)
-            }
+        }
+        disableWirelessDebuggingIfConfirmed(context)
+    }
+
+    /**
+     * #761: switch Wireless debugging off only once the service is confirmed running. The started
+     * server no longer needs adbd, so it keeps running; a failed or pending start leaves the
+     * listener on so the user can retry. USB debugging and TCP mode are left alone.
+     */
+    private suspend fun disableWirelessDebuggingIfConfirmed(context: Context) {
+        if (!ShizukuSettings.getAutoDisableWirelessDebugging()) return
+        if (context.checkSelfPermission(WRITE_SECURE_SETTINGS) != PackageManager.PERMISSION_GRANTED) return
+        if (ShizukuSettings.isOnDeviceAdbTcpEnabled()) return // TCP mode relies on adbd staying reachable
+        val running =
+            withTimeoutOrNull(20_000) {
+                while (ShizukuStateMachine.update() != ShizukuStateMachine.State.RUNNING) delay(250)
+                true
+            } ?: false
+        if (!running) {
+            Timber.tag(TAG).i("Not disabling Wireless debugging: service not confirmed running")
+        } else {
+            af.shizuku.manager.utils.SettingsHelper
+                .putGlobalSafely(context, "adb_wifi_enabled", 0)
+            Timber.tag(TAG).i("Wireless debugging disabled after confirmed start")
         }
     }
 
@@ -253,7 +276,7 @@ object AdbStarter {
         result.onFailure {
             if (it is CancellationException) throw it
             if (!it.isExpectedAdbError(includeIllegalState = true)) {
-                Sentry.captureException(it)
+                Telemetry.captureException(it)
             }
             if (EnvironmentUtils.getAdbTcpPort() > 0) {
                 ShizukuStateMachine.update()

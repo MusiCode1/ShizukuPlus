@@ -124,7 +124,6 @@ jobs:
           chmod +x gradlew
           export GRADLE_OPTS="-Xmx4g -XX:MaxMetaspaceSize=512m -XX:+HeapDumpOnOutOfMemoryError"
           ./gradlew :manager:assembleDropinRelease --stacktrace \
-            -x uploadSentryProguardMappingsDropinRelease \
             -x :manager:lint
           APK=$(find manager/build/outputs/apk/dropin/release -name "*.apk" -type f | head -1)
           test -n "$APK"

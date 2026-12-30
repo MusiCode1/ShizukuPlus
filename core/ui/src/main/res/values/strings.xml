@@ -2,7 +2,7 @@
     <string name="app_name" translatable="false">Shizuku+</string>
     <!-- To translators: you can leave your here -->
     <string name="translation_contributors">thejaustin</string>
-    <string name="translation_url">https://github.com/thejaustin/ShizukuPlus</string>
+    <string name="translation_url" translatable="false">https://github.com/thejaustin/ShizukuPlus</string>
     <!-- UI Settings - Expressive -->
     <string name="settings_expressive_shapes">Expressive container shapes</string>
     <string name="settings_expressive_shapes_summary">Use asymmetrical leaf and droplet shapes for icons</string>
@@ -266,6 +266,8 @@
     <string name="settings_restart_dialog_message_wifi_required"><![CDATA[<br><br><b>Wi-Fi is required. Shizuku will continue running and wait for a Wi-Fi connection before restarting in the background.</b>]]></string>
     <string name="settings_auto_disable_usb_debugging">Auto-disable USB debugging</string>
     <string name="settings_auto_disable_usb_debugging_summary">Disable USB debugging when stopping Shizuku</string>
+    <string name="settings_auto_disable_wireless_debugging">Auto-disable Wireless debugging</string>
+    <string name="settings_auto_disable_wireless_debugging_summary">Turn off Wireless debugging once Shizuku is confirmed running. Left on during pairing or after a failed start so you can retry</string>
     <string name="settings_language">Language</string>
     <string name="settings_translation_contributors">Translation contributors</string>
     <string name="settings_translation">Participate in translation</string>
@@ -614,7 +616,7 @@
     <string name="changelog_title">What\'s New</string>
     <string name="changelog_close">Close</string>
     <string name="aicore_plus_label">AICore+ Automation Bridge</string>
-    <string name="aicore_plus_description">Required for Shizuku+ AICore+ features. Provides privileged UI hierarchy dumping and physical input simulation for AI-driven automation. Does not observe passwords or personal data.</string>
+    <string name="aicore_plus_description">Required for Shizuku+ AICore+ features. Lets apps you authorize read the screen contents, take screenshots, and simulate touch and text input for AI-driven automation. Apps can only do this while \"Personal data &amp; device control\" is on.</string>
     <!-- Common action labels -->
     <string name="action_clear_all">Clear All</string>
     <string name="action_continue">Continue</string>

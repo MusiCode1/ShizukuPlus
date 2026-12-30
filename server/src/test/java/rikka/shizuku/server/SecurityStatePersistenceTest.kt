@@ -6,6 +6,7 @@ import af.shizuku.common.util.OsUtils as CommonOsUtils
 import android.content.pm.ApplicationInfo
 import android.os.Binder
 import android.os.Handler
+import android.os.SystemProperties
 import com.google.gson.Gson
 import io.mockk.clearMocks
 import io.mockk.every
@@ -130,33 +131,6 @@ class SecurityStatePersistenceTest {
     }
 
     @Test
-    fun `a cloned profile's manager cannot replace what the owner's manager pushed`() {
-        val server = start()
-        server.service.updatePlusFeatureEnabled("unrestricted_app_data", true)
-        server.service.setPlusSetting("per_app_disabled_scopes", "$APP_PACKAGE:package_manager")
-
-        callingUid = CLONE_MANAGER_UID
-        server.service.updatePlusFeatureEnabled("unrestricted_app_data", false)
-        server.service.setPlusSetting("per_app_disabled_scopes", "")
-
-        callingUid = MANAGER_UID
-        assertTrue(server.service.checkPlusFeatureEnabled("unrestricted_app_data"))
-        assertEquals("$APP_PACKAGE:package_manager", server.config.securitySettings["per_app_disabled_scopes"])
-    }
-
-    @Test
-    fun `another user's manager is used until the owner's pushes`() {
-        val server = start()
-        callingUid = CLONE_MANAGER_UID
-        server.service.updatePlusFeatureEnabled("unrestricted_app_data", true)
-        callingUid = MANAGER_UID
-        assertTrue(server.service.checkPlusFeatureEnabled("unrestricted_app_data"))
-
-        server.service.updatePlusFeatureEnabled("unrestricted_app_data", false)
-        assertFalse(server.service.checkPlusFeatureEnabled("unrestricted_app_data"))
-    }
-
-    @Test
     fun `a flag pushed with the _enabled suffix is stored under the name the server checks`() {
         val first = start()
         first.service.updatePlusFeatureEnabled("binder_firewall_enabled", true)
@@ -202,6 +176,33 @@ class SecurityStatePersistenceTest {
         val second = start()
         assertFalse(second.service.checkPlusFeatureEnabled("binder_firewall"))
         assertFalse(blocked(second.service, APP_UID, FIREWALLED, 3))
+    }
+
+    @Test
+    fun `a manager copy in a clone profile can't overwrite the settings`() {
+        val first = start()
+        first.service.setPlusSetting("per_app_disabled_scopes", "$APP_PACKAGE:package_manager")
+        first.service.updatePlusFeatureEnabled("binder_firewall", true)
+
+        mockkStatic(SystemProperties::class)
+        every { SystemProperties.get("ro.fw.mu.headless_system_user") } returns ""
+        callingUid = 999 * 100_000 + MANAGER_UID
+        first.service.setPlusSetting("per_app_disabled_scopes", "")
+        first.service.updatePlusFeatureEnabled("binder_firewall", false)
+
+        assertTrue(blocked(first.service, APP_UID, "android.content.pm.IPackageManager", 1))
+        assertTrue(first.service.checkPlusFeatureEnabled("binder_firewall"))
+        assertEquals(mapOf("binder_firewall" to true), first.config.securityFeatures)
+    }
+
+    @Test
+    fun `with a headless system user every copy's settings count`() {
+        val first = start()
+        mockkStatic(SystemProperties::class)
+        every { SystemProperties.get("ro.fw.mu.headless_system_user") } returns "true"
+        callingUid = 10 * 100_000 + MANAGER_UID
+        first.service.updatePlusFeatureEnabled("binder_firewall", true)
+        assertTrue(first.service.checkPlusFeatureEnabled("binder_firewall"))
     }
 
     // ── the manager's later push wins, and is stored ──
@@ -382,7 +383,6 @@ class SecurityStatePersistenceTest {
         const val APP_UID = 10_123
         const val APP_PACKAGE = "com.example.client"
         const val MANAGER_UID = 10_050
-        const val CLONE_MANAGER_UID = 999 * 100_000 + MANAGER_UID
         const val MANAGER_PACKAGE = "com.example.manager"
         const val PID = 4321
         // Power-action codes come from the framework stub, which the JVM test host lacks, so the

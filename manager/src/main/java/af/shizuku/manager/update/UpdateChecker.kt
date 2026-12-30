@@ -1,8 +1,8 @@
 package af.shizuku.manager.update
 
 import af.shizuku.manager.BuildConfig
+import af.shizuku.telemetry.Telemetry
 import android.util.Xml
-import io.sentry.Sentry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -33,6 +33,10 @@ object UpdateChecker {
     private const val CONNECT_TIMEOUT_MS = 5_000
     private const val READ_TIMEOUT_MS = 8_000
     private const val RETRY_DELAY_MS = 2_000L
+
+    // Enough for every release since the last stable one, and a stop if version codes ever go wrong.
+    private const val SINCE_PAGE_SIZE = 30
+    private const val MAX_SINCE_PAGES = 10
 
     data class ReleaseEntry(
         val tagName: String,
@@ -75,44 +79,42 @@ object UpdateChecker {
      */
     suspend fun checkForUpdate(channel: String = "stable"): CheckResult =
         withContext(Dispatchers.IO) {
-            val transaction = Sentry.startTransaction("UpdateCheck", "check_for_update")
-            Sentry.getSpan()?.setTag("channel", channel)
+            val span = Telemetry.startSpan("UpdateCheck", "check_for_update")
+            span?.setTag("channel", channel)
 
             try {
                 for (attempt in 0 until 2) {
                     if (attempt > 0) delay(RETRY_DELAY_MS)
-                    val span = transaction.startChild("github_api", "attempt_$attempt")
                     try {
                         val result = checkViaApi(channel)
-                        span.finish(io.sentry.SpanStatus.OK)
+                        span?.finish(ok = true)
                         return@withContext result
                     } catch (e: Exception) {
-                        span.throwable = e
-                        span.finish(io.sentry.SpanStatus.INTERNAL_ERROR)
                         if (e.isNetworkError()) {
                             Timber.tag(TAG).w("Update check attempt ${attempt + 1} failed (network): ${e.message}")
                         } else {
-                            Sentry.captureException(e)
+                            Telemetry.captureException(e)
+                            span?.finish(ok = false)
                             return@withContext CheckResult.NetworkError
                         }
                     }
                 }
 
                 Timber.tag(TAG).w("API unreachable after 2 attempts, trying Atom feed fallback")
-                val fallbackSpan = transaction.startChild("atom_feed", "fallback")
                 try {
                     val fallback = checkViaAtomFeed()
-                    fallbackSpan.finish(io.sentry.SpanStatus.OK)
-                    if (fallback != null) return@withContext CheckResult.UpdateAvailable(fallback)
+                    if (fallback != null) {
+                        span?.finish(ok = true)
+                        return@withContext CheckResult.UpdateAvailable(fallback)
+                    }
                 } catch (e: Exception) {
-                    fallbackSpan.throwable = e
-                    fallbackSpan.finish(io.sentry.SpanStatus.INTERNAL_ERROR)
                     Timber.tag(TAG).w(e, "Atom feed fallback also failed")
                 }
 
+                span?.finish(ok = false)
                 CheckResult.NetworkError
             } finally {
-                transaction.finish()
+                span?.finish(ok = true)
             }
         }
 
@@ -233,17 +235,6 @@ object UpdateChecker {
             null
         }
 
-    /**
-     * Fetches up to [maxReleases] from GitHub.
-     * When [sinceVersionCode] > 0, releases with versionCode > [sinceVersionCode] are marked
-     * with [ReleaseEntry.isNew] = true.
-     *
-     * Unlike prior behavior which terminated immediately upon hitting [sinceVersionCode] (which
-     * truncated older releases and left the user unable to browse historical releases in-app),
-     * this continues collecting releases up to [maxReleases] so the What's New dialog has both
-     * all new updates and previous releases available.
-     */
-
     /** One page (1-based) of releases, newest first; null on failure so callers can offer a retry. */
     suspend fun fetchReleasesPage(
         page: Int,
@@ -275,50 +266,51 @@ object UpdateChecker {
             null
         }
 
+    /**
+     * Every release published after [sinceVersionCode], plus the rest of the last page so older ones
+     * can be browsed. Someone who skipped a hundred builds gets all of them, not only the newest few.
+     *
+     * Releases in ([sinceVersionCode], [upToVersionCode]] are marked [ReleaseEntry.isNew]; pass the
+     * installed version as the upper end so a build the user doesn't have yet isn't listed as theirs.
+     * With no [sinceVersionCode] this is just the newest page.
+     */
     suspend fun fetchReleasesSince(
         sinceVersionCode: Int,
-        maxReleases: Int = 25,
+        upToVersionCode: Int = Int.MAX_VALUE,
     ): List<ReleaseEntry> =
         withContext(Dispatchers.IO) {
             val result = mutableListOf<ReleaseEntry>()
             try {
-                var page = 1
-                val maxPages = 4
-                val perPage = minOf(maxReleases, 30)
-                while (page <= maxPages && result.size < maxReleases) {
-                    val arr = fetchJson("$RELEASES_URL?per_page=$perPage&page=$page") as? JSONArray ?: break
-                    if (arr.length() == 0) break
+                for (page in 1..MAX_SINCE_PAGES) {
+                    val arr = fetchJson("$RELEASES_URL?per_page=$SINCE_PAGE_SIZE&page=$page") as? JSONArray ?: break
                     for (i in 0 until arr.length()) {
                         val obj = arr.getJSONObject(i)
                         val tag = obj.optString("tag_name", "").ifBlank { continue }
-                        val vc = parseVersionCode(tag.removePrefix("v"))
-                        val isNew = sinceVersionCode > 0 && vc > sinceVersionCode
                         result.add(
                             ReleaseEntry(
                                 tagName = tag,
                                 publishedAt = obj.optString("published_at", ""),
                                 body = obj.optString("body", ""),
-                                isNew = isNew,
+                                isNew = isNewSince(tag, sinceVersionCode, upToVersionCode),
                                 isPrerelease = obj.optBoolean("prerelease", false),
                             ),
                         )
-                        if (result.size >= maxReleases) break
                     }
-                    if (arr.length() < perPage) break
-                    page++
+                    if (arr.length() < SINCE_PAGE_SIZE || sinceVersionCode <= 0) break
+                    if (result.isNotEmpty() && parseVersionCode(result.last().tagName) <= sinceVersionCode) break
                 }
             } catch (e: Exception) {
                 Timber.tag(TAG).w(e, "Failed to fetch releases since versionCode $sinceVersionCode")
             }
 
-            if (result.isEmpty()) {
-                val atomReleases = fetchReleasesFromAtom(sinceVersionCode, maxReleases)
-                if (atomReleases.isNotEmpty()) {
-                    return@withContext atomReleases
-                }
-            }
-            result
+            result.ifEmpty { fetchReleasesFromAtom(sinceVersionCode, SINCE_PAGE_SIZE, upToVersionCode) }.distinctBy { it.tagName }
         }
+
+    internal fun isNewSince(
+        tag: String,
+        sinceVersionCode: Int,
+        upToVersionCode: Int,
+    ): Boolean = sinceVersionCode > 0 && parseVersionCode(tag) in (sinceVersionCode + 1)..upToVersionCode
 
     private fun htmlToMarkdown(html: String): String =
         html
@@ -342,6 +334,7 @@ object UpdateChecker {
     private fun fetchReleasesFromAtom(
         sinceVersionCode: Int,
         maxReleases: Int,
+        upToVersionCode: Int = Int.MAX_VALUE,
     ): List<ReleaseEntry> {
         val connection =
             try {
@@ -401,14 +394,12 @@ object UpdateChecker {
                         if (name == "entry" && inEntry) {
                             inEntry = false
                             if (currentTag.isNotBlank()) {
-                                val vc = parseVersionCode(currentTag.removePrefix("v"))
-                                val isNew = sinceVersionCode > 0 && vc > sinceVersionCode
                                 results.add(
                                     ReleaseEntry(
                                         tagName = currentTag,
                                         publishedAt = currentUpdated,
                                         body = currentContent,
-                                        isNew = isNew,
+                                        isNew = isNewSince(currentTag, sinceVersionCode, upToVersionCode),
                                         isPrerelease =
                                             currentTag.contains("beta", ignoreCase = true) ||
                                                 currentTag.contains("alpha", ignoreCase = true),

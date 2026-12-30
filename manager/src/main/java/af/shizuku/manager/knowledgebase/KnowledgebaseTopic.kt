@@ -99,6 +99,7 @@ object KnowledgebaseRegistry {
             "wireless_adb" to guide(TOPIC_WIRELESS_ADB, "wireless-debugging-is-off"),
             "local_network" to guide(TOPIC_WIRELESS_ADB, "local-network-access"),
             "start_mdns_timeout" to guide(TOPIC_WIRELESS_ADB, "port-discovery-keeps-timing-out"),
+            "usb_mode" to guide(TOPIC_WIRELESS_ADB, "default-usb-configuration"),
             "start_adb_key" to guide(TOPIC_WIRELESS_ADB, "adb-key-problems"),
             "secure_settings" to guide(TOPIC_WIRELESS_ADB, "secure-settings-permission"),
             "accessibility_service" to guide(TOPIC_WIRELESS_ADB, "adb-pairing-accessibility-service"),
@@ -122,6 +123,7 @@ object KnowledgebaseRegistry {
             "root_kernel_ghosting_enabled", "root_partition_ghosting_enabled", "root_power_ghosting_enabled",
             "overlay_fs_proxy_enabled", "samsung_system_uid_escalation_enabled", "software_keystore_fallback_enabled",
             "dhizuku", "dhizuku_mode", "dhizuku_disallow_usb", "dhizuku_disable_screencap", "dhizuku_suspended_packages",
+            "dhizuku_code_apps",
             "custom_su_path", "root_compatibility_hub", "experimental_root_compat", "clear_device_owner",
             "category_su_bridge", "category_dhizuku_admin", "category_ghost_bridge",
             -> TOPIC_ROOT_COMPAT

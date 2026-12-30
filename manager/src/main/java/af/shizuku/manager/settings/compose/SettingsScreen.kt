@@ -261,6 +261,12 @@ fun SettingsScreen(
                     color =
                         androidx.compose.ui.graphics
                             .lerp(pageBackground, barScrolledColor, curvedFraction),
+                    // Pin the content colour. The value above is an interpolated colour that no
+                    // longer equals any colourScheme token, so Surface's default contentColorFor()
+                    // returns Unspecified and every child Text inherits Color.Black. In dark mode
+                    // that made the title, subtitle and icons go black for the frames where the
+                    // header sits between expanded and collapsed.
+                    contentColor = MaterialTheme.colorScheme.onSurface,
                 ) {
                     Box(
                         modifier =
@@ -302,16 +308,17 @@ fun SettingsScreen(
                         val titleEndPadding = lerp(start = 24.dp, stop = 56.dp, fraction = curvedFraction)
                         val isBoldTypography = ShizukuSettings.isBoldTypographyEnabled()
                         // One UI caps the expanded title's font scale at 1.0 (SESL MAX_FONT_SCALE) so
-                        // large system fonts don't push a 36sp title into the action icons.
+                        // large system fonts don't push the title into the action icons.
                         val fontScaleCap = if (isOneUi) LocalDensity.current.fontScale.coerceAtLeast(1f) else 1f
-                        val expandedTitleSp = (if (isOneUi) 36f else 32f) / fontScaleCap
-                        val titleFontSize = lerp(start = expandedTitleSp.sp, stop = 22.sp, fraction = curvedFraction)
+                        // One UI 9: 34sp/600 expanded (30sp with a subtitle), 19sp/700 collapsed.
+                        val expandedTitleSp = (if (isOneUi) (if (subtitle.isNullOrBlank()) 34f else 30f) else 32f) / fontScaleCap
+                        val titleFontSize = lerp(start = expandedTitleSp.sp, stop = if (isOneUi) 19.sp else 22.sp, fraction = curvedFraction)
                         val titleFontWeight =
                             if (isOneUi) {
                                 if (curvedFraction > 0.65f) {
                                     if (isBoldTypography) FontWeight.ExtraBold else FontWeight.Bold
                                 } else {
-                                    if (isBoldTypography) FontWeight.Black else FontWeight.ExtraBold
+                                    if (isBoldTypography) FontWeight.Bold else FontWeight.SemiBold
                                 }
                             } else {
                                 if (curvedFraction > 0.65f) {
@@ -322,7 +329,7 @@ fun SettingsScreen(
                             }
                         val titleLetterSpacing =
                             if (isOneUi) {
-                                lerp((-0.5).sp, (-0.2).sp, curvedFraction)
+                                0.sp // SESL titles use the font's own spacing
                             } else {
                                 lerp((-0.2).sp, 0.sp, curvedFraction)
                             }
@@ -402,6 +409,9 @@ fun SettingsScreen(
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     color = pageBackground,
+                    // pageBackground is Color.Black under AMOLED, which is not a colourScheme
+                    // token either, so contentColorFor() falls back to black text here as well.
+                    contentColor = MaterialTheme.colorScheme.onSurface,
                 ) {
                     Box {
                         TopAppBar(

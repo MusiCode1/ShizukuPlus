@@ -18,10 +18,12 @@ class ThemeDelegateImpl : ThemeDelegate {
             ShizukuSettings.isRoundedEdgesEnabled() +
             ShizukuSettings.isExpressiveShapesEnabled() + ShizukuSettings.getShapeStyle() +
             ShizukuSettings.getIconStyle() + ShizukuSettings.getIconColorMode() +
+            ShizukuSettings.isIconColorMeaningEnabled() +
             ShizukuSettings.isOneUiThemeEnabled() + ShizukuSettings.isOneHandedModeEnabled() +
             ShizukuSettings.isBoldTypographyEnabled() + ShizukuSettings.isExpandedHeadersEnabled() +
             ShizukuSettings.getCornerRoundingOverride() + ShizukuSettings.isAmoledPlusEnabled() +
             ShizukuSettings.isHighContrastEnabled() + ShizukuSettings.isExpressiveAnimationsEnabled() +
+            ShizukuSettings.getDesignTheme() +
             ShizukuSettings.isExperimentalColorSchemesEnabled() + contrastLevel(context) +
             ShizukuSettings.isExpressiveDialogsEnabled() +
             (ShizukuSettings.getPreferences()?.let { listOf("style_status_buttons", "style_nav_bar", "corners_nav_bar").joinToString { k -> it.getString(k, "") ?: "" } } ?: "")
@@ -83,6 +85,9 @@ class ThemeDelegateImpl : ThemeDelegate {
         // default) was applied above instead of competing with it, and needs no day/night variant.
         if (ShizukuSettings.isOneUiThemeEnabled()) {
             theme.applyStyle(R.style.ThemeOverlay_OneUI, true)
+            if (ShizukuSettings.isBoldTypographyEnabled()) {
+                theme.applyStyle(R.style.ThemeOverlay_OneUI_Bold, true)
+            }
         }
 
         // Corner rounding overlay applied last so it wins over both shape_style and One UI corners.
@@ -123,8 +128,10 @@ class ThemeDelegateImpl : ThemeDelegate {
             theme.applyStyle(R.style.ThemeOverlay_Expressive_Progress, true)
         }
 
-        if (!ShizukuSettings.isExpressiveMotionScheme()) {
-            theme.applyStyle(R.style.ThemeOverlay_Motion_Standard, true)
+        when (ShizukuSettings.getDesignTheme()) {
+            DesignMotion.STANDARD -> theme.applyStyle(R.style.ThemeOverlay_Motion_Standard, true)
+            DesignMotion.EXPRESSIVE_PLUS -> theme.applyStyle(R.style.ThemeOverlay_Motion_ExpressivePlus, true)
+            DesignMotion.ONE_UI -> theme.applyStyle(R.style.ThemeOverlay_Motion_OneUi, true)
         }
 
         if (!ShizukuSettings.isExpressiveDialogsEnabled()) {
