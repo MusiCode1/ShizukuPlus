@@ -263,6 +263,8 @@ dependencies {
     implementation project(":database")
     implementation project(":common")
     api project(":core:ui")
+    // fork(agent-access): pure JVM core module
+    implementation project(":fork:agent-core")
 
     implementation libs.hidden.compat
     compileOnly libs.hidden.stub

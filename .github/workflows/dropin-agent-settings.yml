@@ -33,6 +33,12 @@ jobs:
           submodules: 'recursive'
           fetch-depth: 0
 
+      - name: Check fork registry and translations
+        run: |
+          python3 scripts/check-fork-registry.py --show-footprint
+          python3 scripts/i18n/check_translations.py
+          python3 scripts/i18n/check_arrays.py
+
       - name: Setup Java
         uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
@@ -49,7 +55,8 @@ jobs:
         run: |
           chmod +x gradlew
           export GRADLE_OPTS="-Xmx4g -XX:MaxMetaspaceSize=512m -XX:+HeapDumpOnOutOfMemoryError"
-          ./gradlew :manager:testDropinDebugUnitTest \
+          ./gradlew :fork:agent-core:test \
+            :manager:testDropinDebugUnitTest \
             --tests "af.shizuku.manager.receiver.AgentSettingsPolicyTest" \
             --tests "af.shizuku.manager.receiver.AgentPromptBuilderTest" \
             --tests "af.shizuku.fork.agent.*" \
@@ -87,8 +94,9 @@ jobs:
           submodules: 'recursive'
           fetch-depth: 0
 
-      - name: Check translations
+      - name: Check fork registry and translations
         run: |
+          python3 scripts/check-fork-registry.py --show-footprint
           python3 scripts/i18n/check_translations.py
           python3 scripts/i18n/check_arrays.py
 

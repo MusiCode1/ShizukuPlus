@@ -1,0 +1,99 @@
+{
+  "id": "agent-access",
+  "title": "Per-Agent Token Registry, Settings API & Scripts API",
+  "status": "in-progress",
+  "summary": "Per-agent hashed tokens with one-time display, scoped settings and startup script broadcast APIs, and pure-core policy module.",
+  "markerTags": [
+    "agent-access"
+  ],
+  "packages": [
+    "fork/agent-core"
+  ],
+  "paths": [
+    "manager/src/main/java/af/shizuku/fork/agent",
+    "manager/src/test/java/af/shizuku/fork/agent",
+    "manager/src/main/res/layout/fork_agent_access_activity.xml",
+    "manager/src/main/res/layout/fork_agent_token_item.xml",
+    "manager/src/main/res/layout/fork_agent_token_created_dialog.xml",
+    "manager/src/main/res/values/fork_agent.xml",
+    "manager/src/main/res/values-iw/fork_agent.xml",
+    "manager/src/main/java/af/shizuku/manager/receiver/AgentAccess.kt",
+    "manager/src/main/java/af/shizuku/manager/receiver/AgentPromptBuilder.kt",
+    "manager/src/main/java/af/shizuku/manager/receiver/SettingsReceiver.kt",
+    "manager/src/main/res/values/agent_access.xml",
+    "manager/src/main/res/values-iw/agent_access.xml",
+    "manager/src/test/java/af/shizuku/manager/receiver/AgentPromptBuilderTest.kt",
+    "manager/src/test/java/af/shizuku/manager/receiver/AgentSettingsPolicyTest.kt"
+  ],
+  "pureCorePaths": [
+    "fork/agent-core/src/main/kotlin"
+  ],
+  "upstreamHooks": {
+    "settings.gradle": {
+      "purpose": "Register pure JVM :fork:agent-core module",
+      "maxAdded": 4,
+      "maxHunks": 1,
+      "requireMarker": true
+    },
+    "manager/build.gradle": {
+      "purpose": "Depend on :fork:agent-core from :manager",
+      "maxAdded": 3,
+      "maxHunks": 1,
+      "requireMarker": true
+    },
+    "manager/proguard-rules.pro": {
+      "purpose": "Keep ShizukuSettings.Keys constants enumerated by Settings LIST",
+      "maxAdded": 6,
+      "maxHunks": 1,
+      "requireMarker": false
+    },
+    "manager/src/main/AndroidManifest.xml": {
+      "purpose": "Register agent receivers and AgentAccessActivity",
+      "maxAdded": 30,
+      "maxHunks": 2,
+      "requireMarker": false
+    }
+  },
+  "legacyMigrationHooks": {
+    "manager/src/main/java/af/shizuku/manager/ShizukuSettings.java": {
+      "purpose": "Temporary Stage 1 legacy hook; removed in Stage 2",
+      "maxAdded": 15,
+      "maxHunks": 2
+    },
+    "manager/src/main/java/af/shizuku/manager/home/AutomationViewHolder.kt": {
+      "purpose": "Temporary Stage 1 legacy hook; reduced to 2-line seam in Stage 2",
+      "maxAdded": 250,
+      "maxHunks": 15
+    },
+    "manager/src/main/java/af/shizuku/manager/settings/BehaviorSettingsFragment.kt": {
+      "purpose": "Temporary Stage 1 legacy hook; reduced to dynamic seam in Stage 2",
+      "maxAdded": 15,
+      "maxHunks": 3
+    },
+    "manager/src/main/java/af/shizuku/manager/utils/SettingsBackupManager.kt": {
+      "purpose": "Temporary Stage 1 legacy hook; removed in Stage 2",
+      "maxAdded": 6,
+      "maxHunks": 1
+    },
+    "manager/src/main/res/layout/home_automation_bottom_sheet.xml": {
+      "purpose": "Temporary Stage 1 legacy hook; restored to upstream in Stage 2",
+      "maxAdded": 600,
+      "maxHunks": 30
+    },
+    "manager/src/main/res/values-iw/strings.xml": {
+      "purpose": "Temporary Stage 1 legacy hook; restored to upstream in Stage 2",
+      "maxAdded": 6,
+      "maxHunks": 1
+    },
+    "manager/src/main/res/values/strings.xml": {
+      "purpose": "Temporary Stage 1 legacy hook; restored to upstream in Stage 2",
+      "maxAdded": 6,
+      "maxHunks": 1
+    },
+    "manager/src/main/res/xml/settings_behavior.xml": {
+      "purpose": "Temporary Stage 1 legacy hook; restored to upstream in Stage 2",
+      "maxAdded": 8,
+      "maxHunks": 1
+    }
+  }
+}

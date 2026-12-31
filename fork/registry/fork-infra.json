@@ -1,0 +1,20 @@
+{
+  "id": "fork-infra",
+  "title": "Fork Build, Module Registry & Boundary Enforcement",
+  "status": "stable",
+  "upstreamBase": "7dc2289581b7df12dd49e8603b7445ac3d217d08",
+  "summary": "Signed Drop-In release workflow, fork module registry, footprint/pure-core checker, and fork documentation.",
+  "markerTags": [
+    "fork-infra"
+  ],
+  "paths": [
+    "fork/registry",
+    "docs/fork",
+    "scripts/check-fork-registry.py"
+  ],
+  "workflows": [
+    ".github/workflows/dropin-agent-settings.yml"
+  ],
+  "pureCorePaths": [],
+  "upstreamHooks": {}
+}

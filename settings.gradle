@@ -47,6 +47,10 @@ include ":server", ":starter", ":shell", ":manager", ":common", ":database", ":c
 include ":core:ui"
 project(":core:ui").projectDir = file("core/ui")
 
+// fork(agent-access): pure JVM core module for per-agent tokens, settings, scripts, and prompts.
+include ":fork:agent-core"
+project(":fork:agent-core").projectDir = file("fork/agent-core")
+
 def root = "api"
 
 def propFile = file("local.properties")
