@@ -57,8 +57,6 @@ jobs:
           export GRADLE_OPTS="-Xmx4g -XX:MaxMetaspaceSize=512m -XX:+HeapDumpOnOutOfMemoryError"
           ./gradlew :fork:agent-core:test \
             :manager:testDropinDebugUnitTest \
-            --tests "af.shizuku.manager.receiver.AgentSettingsPolicyTest" \
-            --tests "af.shizuku.manager.receiver.AgentPromptBuilderTest" \
             --tests "af.shizuku.fork.agent.*" \
             --tests "af.shizuku.manager.adb.*" \
             :server:testDebugUnitTest \

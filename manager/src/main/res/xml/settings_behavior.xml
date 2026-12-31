@@ -63,12 +63,6 @@
             android:icon="@drawable/ic_bolt_24"
             android:defaultValue="false" />
 
-        <androidx.preference.Preference
-            android:key="agent_access_picker"
-            android:persistent="false"
-            android:title="@string/agent_access_title"
-            android:icon="@drawable/ic_code_24" />
-
         <af.shizuku.manager.settings.GrayableIconSwitchPreference
             android:key="device_hardening_enabled"
             android:title="@string/settings_device_hardening"

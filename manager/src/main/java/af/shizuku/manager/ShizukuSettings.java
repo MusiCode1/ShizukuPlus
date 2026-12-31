@@ -229,9 +229,6 @@ public class ShizukuSettings {
         public static final String KEY_AICORE_A11Y_USER_ENABLED = "aicore_a11y_user_enabled";
         public static final String KEY_AICORE_A11Y_INHERITED = "aicore_a11y_inherited";
         public static final String KEY_ALLOW_AUTOMATION_PLUGIN = "allow_automation_plugin";
-        public static final String KEY_AGENT_SETTINGS_API_ENABLED = "agent_settings_api_enabled";
-        public static final String KEY_AGENT_SETTINGS_READ_ONLY = "agent_settings_read_only";
-        public static final String KEY_AGENT_SETTINGS_PRIVILEGED_ENABLED = "agent_settings_privileged_enabled";
         public static final String KEY_SECURITY_DEFAULTS_DECIDED = "security_defaults_decided";
         public static final String KEY_FORCE_RESIZABLE_PACKAGES = "force_resizable_packages";
         public static final String KEY_ADAPTIVE_RECOMMENDATIONS_ENABLED = "adaptive_recommendations_enabled";
@@ -1245,16 +1242,6 @@ public class ShizukuSettings {
     public static boolean isAutomationPluginAllowed() {
         SharedPreferences p = getPreferences();
         return p != null && p.getBoolean(Keys.KEY_ALLOW_AUTOMATION_PLUGIN, false);
-    }
-
-    public static boolean isAgentSettingsApiEnabled() {
-        SharedPreferences p = getPreferences();
-        return p != null && p.getBoolean(Keys.KEY_AGENT_SETTINGS_API_ENABLED, false);
-    }
-
-    public static boolean isAgentSettingsPrivilegedEnabled() {
-        SharedPreferences p = getPreferences();
-        return p != null && p.getBoolean(Keys.KEY_AGENT_SETTINGS_PRIVILEGED_ENABLED, false);
     }
 
     /**

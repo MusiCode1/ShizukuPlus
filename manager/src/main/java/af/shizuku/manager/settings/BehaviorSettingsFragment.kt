@@ -56,10 +56,8 @@ class BehaviorSettingsFragment :
         rootKey: String?,
     ) {
         setPreferencesFromResource(R.xml.settings_behavior, rootKey)
-        findPreference<Preference>("agent_access_picker")?.setOnPreferenceClickListener {
-            af.shizuku.manager.receiver.AgentAccess.choose(requireContext()) { refreshAgentAccess() }
-            true
-        }
+        // fork(agent-access): attach dynamic "Agent access" entry without editing settings_behavior.xml
+        af.shizuku.fork.agent.ForkAgentModule.attachSettingsPreference(this)
         val context = requireContext()
 
         startOnBootPreference = requireNotNull(findPreference(KEY_START_ON_BOOT))
@@ -389,14 +387,10 @@ class BehaviorSettingsFragment :
         pref.summary = if (isCustom) getString(R.string.settings_assistant_level_custom) else pref.entry
     }
 
-    private fun refreshAgentAccess() {
-        findPreference<Preference>("agent_access_picker")?.summary =
-            getString(af.shizuku.manager.receiver.AgentAccess.current().label)
-    }
-
     override fun onResume() {
         super.onResume()
-        refreshAgentAccess()
+        // fork(agent-access): keep active token count summary current
+        af.shizuku.fork.agent.ForkAgentModule.refreshSettingsPreference(this)
         findPreference<ConnectedButtonGroupPreference>(ShizukuSettings.Keys.KEY_PREFERRED_START_METHOD)?.let {
             it.summary = startMethodSummary(it.value)
         }

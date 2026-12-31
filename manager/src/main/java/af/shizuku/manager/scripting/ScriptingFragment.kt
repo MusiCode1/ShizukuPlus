@@ -277,6 +277,8 @@ class ScriptingFragment : Fragment() {
 
         fun bind(snippet: ScriptSnippetRoom) {
             binding.title.text = snippet.title
+            // fork(agent-access): mark scripts created or modified by an agent token
+            af.shizuku.fork.agent.ForkAgentModule.decorateSnippetRow(binding.title, snippet.id)
             binding.scriptPreview.text =
                 snippet.script
                     .lineSequence()

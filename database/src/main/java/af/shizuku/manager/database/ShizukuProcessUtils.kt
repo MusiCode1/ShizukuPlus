@@ -25,7 +25,9 @@ object ShizukuProcessUtils {
     fun runPrivilegedCapture(
         cmd: Array<String>,
         joinTimeoutMs: Long = 1500,
-        writeStdin: ((OutputStream) -> Unit)? = null
+        // fork(agent-access): optional wall-clock timeout for auto-run startup scripts
+        processTimeoutMs: Long = 0L,
+        writeStdin: ((OutputStream) -> Unit)? = null,
     ): ShizukuCaptureResult {
         if (!Shizuku.pingBinder()) {
             return ShizukuCaptureResult(-1, "", "Shizuku binder not available")
@@ -59,12 +61,40 @@ object ShizukuProcessUtils {
             } else {
                 try { process.outputStream.close() } catch (_: Exception) {}
             }
-            val exitCode = process.waitFor()
+            val timedOut = java.util.concurrent.atomic.AtomicBoolean(false)
+            val watchdog =
+                if (processTimeoutMs > 0L) {
+                    Thread {
+                        try {
+                            Thread.sleep(processTimeoutMs)
+                            timedOut.set(true)
+                            process.destroy()
+                        } catch (_: InterruptedException) {
+                            // Process exited before timeout.
+                        }
+                    }.also {
+                        it.isDaemon = true
+                        it.start()
+                    }
+                } else {
+                    null
+                }
+            val exitCode =
+                try {
+                    process.waitFor()
+                } finally {
+                    watchdog?.interrupt()
+                }
             outT.join(joinTimeoutMs); errT.join(joinTimeoutMs)
             if (outT.isAlive || errT.isAlive) {
                 Timber.w("runPrivilegedCapture: drain thread still running after ${joinTimeoutMs}ms join timeout; output may be truncated")
             }
-            ShizukuCaptureResult(exitCode, out.toString(), err.toString())
+            if (timedOut.get()) {
+                Timber.w("runPrivilegedCapture: process exceeded ${processTimeoutMs}ms timeout and was destroyed")
+                ShizukuCaptureResult(124, out.toString(), "${err}\nTimed out after ${processTimeoutMs}ms".trim())
+            } else {
+                ShizukuCaptureResult(exitCode, out.toString(), err.toString())
+            }
         } catch (e: Exception) {
             Timber.w(e, "runPrivilegedCapture failed")
             ShizukuCaptureResult(-1, "", e.message ?: e.javaClass.simpleName)

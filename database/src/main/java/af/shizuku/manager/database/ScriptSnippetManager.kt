@@ -63,7 +63,8 @@ object ScriptSnippetManager {
         if (snippets.isEmpty()) return@withContext
         for (snippet in snippets) {
             try {
-                val result = run(snippet.script)
+                // fork(agent-access): bound startup scripts to 60s so one hung script cannot block later ones
+                val result = run(snippet.script, processTimeoutMs = 60_000L)
                 ActivityLogManager.log(
                     "Shizuku",
                     "af.shizuku.plus.api",
@@ -88,8 +89,16 @@ object ScriptSnippetManager {
      * Runs [script] via `sh -c` through Shizuku's privileged process API and captures stdout,
      * stderr, and the exit code, via the shared [ShizukuProcessUtils.runPrivilegedCapture].
      */
-    suspend fun run(script: String): ScriptRunResult = withContext(Dispatchers.IO) {
-        val result = ShizukuProcessUtils.runPrivilegedCapture(arrayOf("sh", "-c", script), joinTimeoutMs = 5000)
+    suspend fun run(
+        script: String,
+        processTimeoutMs: Long = 0L,
+    ): ScriptRunResult = withContext(Dispatchers.IO) {
+        val result =
+            ShizukuProcessUtils.runPrivilegedCapture(
+                arrayOf("sh", "-c", script),
+                joinTimeoutMs = 5000,
+                processTimeoutMs = processTimeoutMs,
+            )
         ScriptRunResult(result.exitCode, result.stdout, result.stderr)
     }
 }

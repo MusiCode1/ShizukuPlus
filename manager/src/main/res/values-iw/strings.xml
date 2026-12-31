@@ -129,8 +129,4 @@
     <!-- Adaptive Recommendations & Startup Scripts -->
     <!-- App Reachability & Filtering -->
     <!-- Settings standardization: standard rows replacing the compound grids -->
-    <string name="settings_agent_settings_api_title">אישור לסוכנים לנהל הגדרות</string>
-    <string name="settings_agent_settings_api_summary">מאפשר לסקריפטים ולסוכנים שמחזיקים בטוקן של Shizuku+ לקרוא ולשנות הגדרות ב־broadcast ייעודי (GET, SET, LIST). השינויים נכנסים לתוקף מיד.</string>
-    <string name="settings_agent_settings_privileged_title">אישור לסוכנים להדליק הגדרות רגישות</string>
-    <string name="settings_agent_settings_privileged_summary">מאפשר לסוכנים עם טוקן גם להדליק מתגים רגישים (מצב TCP, גשר su, Dhizuku ודומיהם). גם בלי האישור הזה סוכנים יכולים רק לכבות אותם.</string>
 </resources>

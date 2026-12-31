@@ -308,6 +308,13 @@
             android:exported="false"
             android:label="@string/scripting_title" />
 
+        <!-- fork(agent-access): per-agent token management screen -->
+        <activity
+            android:name="af.shizuku.fork.agent.ui.AgentAccessActivity"
+            android:theme="@style/Theme"
+            android:exported="false"
+            android:label="@string/fork_agent_title" />
+
         <activity
             android:name=".management.ApplicationManagementActivity"
             android:exported="false"
@@ -594,14 +601,28 @@
             android:name=".receiver.IssueDismissReceiver"
             android:exported="false" />
 
+        <!-- fork(agent-access): per-agent token settings and scripts broadcast receivers -->
         <receiver
-            android:name=".receiver.SettingsReceiver"
+            android:name="af.shizuku.fork.agent.receiver.AgentSettingsReceiver"
             android:enabled="true"
             android:exported="true">
             <intent-filter>
                 <action android:name="af.shizuku.manager.action.settings.GET" />
                 <action android:name="af.shizuku.manager.action.settings.SET" />
                 <action android:name="af.shizuku.manager.action.settings.LIST" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name="af.shizuku.fork.agent.receiver.AgentScriptsReceiver"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="af.shizuku.manager.action.scripts.LIST" />
+                <action android:name="af.shizuku.manager.action.scripts.GET" />
+                <action android:name="af.shizuku.manager.action.scripts.SAVE" />
+                <action android:name="af.shizuku.manager.action.scripts.DISABLE" />
+                <action android:name="af.shizuku.manager.action.scripts.DELETE" />
             </intent-filter>
         </receiver>
 

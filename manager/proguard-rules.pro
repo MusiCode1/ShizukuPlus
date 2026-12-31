@@ -233,7 +233,7 @@
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile
 
-# SettingsReceiver.LIST enumerates the key constants via Class.getFields().
+# fork(agent-access): SettingsAdapter enumerates key constants via Class.getFields().
 -keep class af.shizuku.manager.ShizukuSettings$Keys {
     public static final java.lang.String KEY_*;
 }
