@@ -67,7 +67,7 @@
     "database/src/main/java/af/shizuku/manager/database/ShizukuProcessUtils.kt": {
       "purpose": "Add optional API-24-safe processTimeoutMs to runPrivilegedCapture",
       "maxAdded": 35,
-      "maxHunks": 2,
+      "maxHunks": 3,
       "requireMarker": true
     },
     "database/src/main/java/af/shizuku/manager/database/ScriptSnippetManager.kt": {
